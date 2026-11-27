@@ -793,3 +793,7 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
 .hs__price { color: var(--sun); white-space: nowrap; }
 .hs[data-k="music"] .hs__price, .hs[data-k="eda"] .hs__price { color: inherit; }
 @media (min-width: 961px) { .hs__h1 { font-size: clamp(2.5rem, 3.7vw, 3.6rem); } }
+
+/* знак Яндекс Книг заполняет плитку целиком */
+.hs__tile--img { overflow: hidden; padding: 0; }
+.hs__tile--img img, .hs__tile.hs__tile--img img { width: 100% !important; height: 100% !important; border-radius: 0 !important; }

@@ -8,3 +8,4 @@
 - kinopoisk-icon.svg — File:Kinopoisk_orange_color_logo_(2021-present).svg
 - yandex-eda-icon.svg — File:Yandex_Eats_icon.svg
 - yandex-go.svg — File:Yandex_Go_logo_2024.svg
+- yandex-books-icon.png — файл владельца сайта (знак Яндекс Книг), уменьшен до 128×128
