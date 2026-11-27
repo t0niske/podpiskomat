@@ -741,3 +741,50 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
 .hs__caps li { align-self: center; }
 @media (max-width: 960px) { .hs__lead { font-size: 17px; line-height: 1.4; } }
 @media (max-width: 370px) { .hs__lead { font-size: 16px; } }
+
+/* ── Двенадцатый заход: шесть иконок сервисов по всему первому экрану ── */
+@media (min-width: 1200px) {
+  .hs__orbit { left: 0 !important; right: 0 !important; }
+  .hs__orb--o1, .hs__orb--o2, .hs__orb--o3, .hs__orb--o4, .hs__orb--o5, .hs__orb--o6 { display: grid !important; right: auto !important; }
+  .hs__orb--o2 { left: 2.5% !important; top: 30% !important; width: 96px; height: 56px; }   /* Кинопоиск — левый край */
+  .hs__orb--o1 { left: 3% !important;   top: 68% !important; }                           /* Музыка — левый край, ниже */
+  .hs__orb--o3 { left: 31% !important;  top: 80% !important; width: 60px; height: 60px; } /* Алиса — под кнопкой */
+  .hs__orb--o5 { left: 41% !important;  top: 19% !important; width: 100px; height: 56px; }/* Go — между текстом и телефонами */
+  .hs__orb--o4 { left: 89% !important;  top: 27% !important; }                           /* Еда — справа сверху */
+  .hs__orb--o6 { left: 91% !important;  top: 66% !important; width: 66px; height: 66px; } /* Плюс — справа снизу */
+}
+/* иконки — в пределах колонки контента, в свободных местах: над плашкой, под кнопкой, между колонками, справа */
+@media (min-width: 1200px) {
+  .hs__orbit { left: max(16px, calc((100% - 1232px) / 2 + 40px)) !important; right: max(16px, calc((100% - 1232px) / 2 + 40px)) !important; }
+  .hs__orb--o2 { left: 0 !important;   top: 12% !important; }   /* Кинопоиск — над плашкой */
+  .hs__orb--o1 { left: 0 !important;   top: 83% !important; }   /* Музыка — под кнопкой слева */
+  .hs__orb--o3 { left: 25% !important; top: 81% !important; }   /* Алиса — под кнопкой правее */
+  .hs__orb--o5 { left: 40% !important; top: 18% !important; }   /* Go — между текстом и телефонами */
+  .hs__orb--o4 { left: auto !important; right: 0 !important; top: 27% !important; }  /* Еда — справа сверху */
+  .hs__orb--o6 { left: auto !important; right: 0 !important; top: 66% !important; }  /* Плюс — справа снизу */
+}
+@media (min-width: 1200px) {
+  .hs__orb--o2 { left: 0 !important;   top: 15% !important; }   /* Кинопоиск — над плашкой, ниже шапки */
+  .hs__orb--o1 { left: 22% !important; top: 81% !important; }   /* Музыка — под кнопкой */
+  .hs__orb--o3 { left: 43% !important; top: 72% !important; }   /* Алиса — между кнопкой и телефонами */
+}
+@media (min-width: 1200px) { .hs__orbit { z-index: 2; } }
+
+/* ── Тринадцатый заход (десктоп): поля уже, иконки вокруг веера вразброс ── */
+@media (min-width: 961px) {
+  .home .hdr__bar { max-width: 1360px; }
+  .home .hs__in { max-width: 1360px; padding-left: 40px; padding-right: 40px; }
+  .hs__nav { right: 40px; width: calc(50% - 52px); }
+}
+@media (min-width: 1200px) {
+  .hs__orbit { left: 50% !important; right: max(16px, calc((100% - 1360px) / 2 + 20px)) !important; z-index: 2; }
+  .hs__orb--o2 { left: -1% !important;  right: auto !important; top: 31% !important; width: 96px;  height: 56px; rotate: -8deg; }  /* Кинопоиск */
+  .hs__orb--o1 { left: 9% !important;   right: auto !important; top: 57% !important; width: 66px;  height: 66px; rotate: 9deg; }   /* Музыка */
+  .hs__orb--o3 { left: 1% !important;   right: auto !important; top: 81% !important; width: 54px;  height: 54px; rotate: -5deg; }  /* Алиса */
+  .hs__orb--o4 { right: 3% !important;  left: auto !important;  top: 27% !important; width: 78px;  height: 78px; rotate: 7deg; }   /* Еда */
+  .hs__orb--o5 { right: -1% !important; left: auto !important;  top: 53% !important; width: 104px; height: 56px; rotate: -6deg; }  /* Go */
+  .hs__orb--o6 { right: 8% !important;  left: auto !important;  top: 78% !important; width: 60px;  height: 60px; rotate: 12deg; }  /* Плюс */
+  .hs__orb--o1 img, .hs__orb--o4 img { width: 44px; height: 44px; }
+  .hs__orb--o3 img { width: 34px; height: 34px; }
+  .hs__orb--o6 img { width: 38px; height: 38px; }
+}

@@ -449,21 +449,31 @@
       var ph = $$('.hs__phone', hs)[(n + keys.length) % keys.length], img = ph && $('img[data-src]', ph);
       if (img) { img.src = img.getAttribute('data-src'); img.removeAttribute('data-src'); }
     };
-    window.addEventListener('load', function () { setTimeout(function () { load(1); }, 1200); });
+    /* после загрузки страницы подтягиваем все экраны заранее (на десктопе видно сразу три телефона) */
+    window.addEventListener('load', function () {
+      setTimeout(function () { for (var i = 0; i < keys.length; i++) load(i); }, 800);
+    });
+    var left = DUR, startedAt = 0;
+    var arm = function (ms) {
+      clearTimeout(timer);
+      startedAt = Date.now(); left = ms;
+      timer = setTimeout(function () { show(cur + 1); }, ms);
+    };
     var restart = function () {
       clearTimeout(timer);
       hs.classList.remove('is-playing');
-      if (still || hs.classList.contains('is-paused')) return;
+      left = DUR;
+      if (still) return;
       void hs.offsetWidth; /* перезапуск анимации кольца */
       hs.classList.add('is-playing');
-      timer = setTimeout(function () { show(cur + 1); }, DUR);
+      if (!hs.classList.contains('is-paused')) arm(DUR);
     };
     var show = function (n) {
       cur = (n + keys.length) % keys.length;
       var k = keys[cur];
       hs.setAttribute('data-k', k);
       document.body.setAttribute('data-hs', k); /* шапка перекрашивается под слайд */
-      load(cur); load(cur + 1); load(cur - 1); /* экраны текущего и соседних слайдов */
+      load(cur); load(cur + 1); load(cur - 1); load(cur + 2); /* экраны текущего, соседних и следующего за соседним */
       var ph = $$('.hs__phone', hs), n = ph.length;
       ph.forEach(function (el, i) {
         el.classList.toggle('is-prev', i === (cur - 1 + n) % n);
@@ -480,10 +490,21 @@
     hs.style.setProperty('--hs-dur', DUR / 1000 + 's');
     $('[data-hs=prev]', hs).addEventListener('click', function () { show(cur - 1); });
     $('[data-hs=next]', hs).addEventListener('click', function () { show(cur + 1); });
-    var pause = function (on) { hs.classList.toggle('is-paused', on); if (on) clearTimeout(timer); else restart(); };
-    hs.addEventListener('mouseenter', function () { pause(true); });
-    hs.addEventListener('mouseleave', function () { pause(false); });
-    hs.addEventListener('focusin', function () { pause(true); });
+    /* Пауза сохраняет прогресс: кольцо замирает и продолжает с того же места, таймер — на оставшееся время */
+    var pause = function (on) {
+      if (still || on === hs.classList.contains('is-paused')) return;
+      hs.classList.toggle('is-paused', on);
+      if (on) { clearTimeout(timer); left = Math.max(300, left - (Date.now() - startedAt)); }
+      else if (hs.classList.contains('is-playing')) arm(left);
+      else restart();
+    };
+    /* пауза только при наведении на телефоны и стрелки, а не на весь первый экран */
+    $$('.hs__stage, .hs__nav', hs).forEach(function (el) {
+      el.addEventListener('mouseenter', function () { pause(true); });
+      el.addEventListener('mouseleave', function () { pause(false); });
+    });
+    /* фокус с клавиатуры ставит паузу; клик мышью по стрелке — нет */
+    hs.addEventListener('focusin', function (e) { if (e.target.matches(':focus-visible')) pause(true); });
     hs.addEventListener('focusout', function () { pause(false); });
     document.addEventListener('visibilitychange', function () { pause(document.hidden); });
     /* свайп */
