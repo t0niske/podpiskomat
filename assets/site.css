@@ -788,3 +788,8 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
   .hs__orb--o3 img { width: 34px; height: 34px; }
   .hs__orb--o6 img { width: 38px; height: 38px; }
 }
+
+/* ── Заголовок с ценой: третья строка «от 1 389 ₸ в месяц», выделена цветом ── */
+.hs__price { color: var(--sun); white-space: nowrap; }
+.hs[data-k="music"] .hs__price, .hs[data-k="eda"] .hs__price { color: inherit; }
+@media (min-width: 961px) { .hs__h1 { font-size: clamp(2.5rem, 3.7vw, 3.6rem); } }
