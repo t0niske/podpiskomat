@@ -31,22 +31,225 @@
       es.forEach(function (e) { seen[e.target.className] = e.isIntersecting; });
       sticky.classList.toggle('is-off', Object.keys(seen).some(function (k) { return seen[k]; }));
     });
-    [$('.hero'), $('.ftr')].forEach(function (el) { if (el) io.observe(el); });
+    [$('.hero'), $('.hs'), $('.ftr')].forEach(function (el) { if (el) io.observe(el); });
   }
 
-  /* Окно заказа: оплату подключает владелец, здесь только выбранный вариант */
-  var dlg = $('#order');
+  /* Откуда пришёл покупатель: первое касание и последний внешний заход (utm, рекламные метки, referrer) */
+  var store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* приватный режим */ } }
+  };
+  (function () {
+    var q = new URLSearchParams(location.search), touch = { landing: location.pathname, at: new Date().toISOString() };
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'yclid'].forEach(function (k) { if (q.get(k)) touch[k] = q.get(k).slice(0, 120); });
+    var ref = document.referrer && document.referrer.indexOf(location.host) === -1 ? document.referrer.slice(0, 200) : '';
+    if (ref) touch.referrer = ref;
+    if (!store.get('pm_src_first')) store.set('pm_src_first', touch);
+    if (ref || touch.utm_source || touch.gclid || touch.yclid) store.set('pm_src_last', touch);
+  })();
+  var sourceData = function () {
+    var last = store.get('pm_src_last') || store.get('pm_src_first') || {}, first = store.get('pm_src_first') || {};
+    var src = {}; Object.keys(last).forEach(function (k) { src[k] = last[k]; });
+    src.first_landing = first.landing; src.first_referrer = first.referrer || ''; src.page = location.pathname;
+    return src;
+  };
+
+  /* Окно заказа → POST /api/orders → страница заказа */
+  var dlg = $('#order'), form = $('#order-form');
+  var planSel = form && form.plan;
+  var invitesLoaded = false;
+  var loadPlans = function () {
+    if (invitesLoaded || !planSel) return;
+    invitesLoaded = true;
+    fetch('/api/plans').then(function (r) { return r.ok ? r.json() : []; }).then(function (plans) {
+      var cur = planSel.value;
+      plans.forEach(function (p) {
+        var opt = planSel.querySelector('option[value="' + p.code + '"]');
+        var label = (p.kind === 'invite' ? 'Приглашение в семью на ' : 'Промокод на ') + p.months + ' ' + plural(p.months) + ' — ' + nf(p.price);
+        if (!opt) { opt = document.createElement('option'); opt.value = p.code; planSel.appendChild(opt); }
+        opt.textContent = label; opt.setAttribute('data-kind', p.kind);
+      });
+      planSel.value = cur;
+    }).catch(function () { invitesLoaded = false; });
+  };
+  /* «+7» уже стоит → всё после него — 10 цифр номера; вставили 11 цифр с 7/8 в начале → первая — код страны */
+  var phoneMask = function (v) {
+    var s = String(v).trim(), d;
+    if (s.indexOf('+7') === 0) d = s.slice(2).replace(/\D/g, '');
+    else {
+      d = s.replace(/\D/g, '');
+      if (d.length === 11 && (d[0] === '7' || d[0] === '8')) d = d.slice(1);
+    }
+    d = d.slice(0, 10);
+    if (!d) return s ? '+7 ' : '';
+    var out = '+7 ' + d.slice(0, 3);
+    if (d.length > 3) out += ' ' + d.slice(3, 6);
+    if (d.length > 6) out += ' ' + d.slice(6, 8);
+    if (d.length > 8) out += ' ' + d.slice(8, 10);
+    return out;
+  };
+  $$('input[type=tel]').forEach(function (i) { i.addEventListener('input', function () { i.value = phoneMask(i.value); }); });
+  var showErr = function (box, text) { box.textContent = text; box.hidden = !text; };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-buy]');
     if (!b || !dlg || typeof dlg.showModal !== 'function') return;
     e.preventDefault();
-    $('[data-d=what]', dlg).textContent = b.getAttribute('data-buy');
-    $('[data-d=price]', dlg).textContent = b.getAttribute('data-price') || '';
+    loadPlans();
+    var plan = b.getAttribute('data-plan');
+    if (plan) {
+      if (!planSel.querySelector('option[value="' + plan + '"]')) { var o = document.createElement('option'); o.value = plan; o.textContent = b.getAttribute('data-buy') + ' — ' + (b.getAttribute('data-price') || ''); planSel.appendChild(o); }
+      planSel.value = plan;
+    }
+    if (/подар/i.test(b.getAttribute('data-buy') || '')) form.gift.checked = true;
+    var saved = store.get('pm_phone');
+    if (saved && !form.phone.value) form.phone.value = phoneMask(saved);
+    showErr($('.dlg__err', form), '');
     dlg.showModal();
   });
   if (dlg) {
     $('.dlg__close', dlg).addEventListener('click', function () { dlg.close(); });
     dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var err = $('.dlg__err', form), btn = $('button[type=submit]', form);
+      var digits = form.phone.value.replace(/\D/g, '');
+      if (digits.length !== 11) return showErr(err, 'Введите номер полностью: +7 и 10 цифр.');
+      if (!form.consent.checked) return showErr(err, 'Отметьте согласие с офертой.');
+      showErr(err, '');
+      btn.disabled = true; btn.textContent = 'Отправляем счёт…';
+      fetch('/api/orders', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ plan: planSel.value, phone: digits, gift: form.gift.checked, consent: true, src: sourceData() })
+      }).then(function (r) { return r.json().catch(function () { return { error: 'Заказы сейчас не принимаются. Напишите нам в поддержку — оформим вручную.' }; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok || !res.j.token) throw new Error(res.j.error || 'Не получилось создать заказ');
+          store.set('pm_phone', digits);
+          var list = store.get('pm_orders') || []; list.unshift(res.j.token); store.set('pm_orders', list.slice(0, 10));
+          location.href = form.getAttribute('data-base') + 'zakaz/#' + res.j.token;
+        })
+        .catch(function (x) {
+          showErr(err, x.message === 'Failed to fetch' ? 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.' : x.message);
+          btn.disabled = false; btn.textContent = 'Получить счёт в Kaspi';
+        });
+    });
+  }
+
+  /* Страница заказа */
+  var op = $('#order-page');
+  if (op) {
+    var token = location.hash.slice(1);
+    var lead = $('[data-z=lead]', op), body = $('[data-z=body]', op), base = op.getAttribute('data-base');
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var timer = null, lastState = '';
+    var api = function (path, opts) {
+      return fetch('/api/orders/' + encodeURIComponent(token) + path, opts).then(function (r) { return r.json().catch(function () { return { error: 'Сервер заказов недоступен' }; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'Ошибка'); return j; }); });
+    };
+    var steps = function (o) {
+      var paid = ['paid', 'waiting_stock', 'delivered'].indexOf(o.status) >= 0;
+      var s = [['Заказ создан', true], ['Счёт в Kaspi', o.status !== 'new' && o.status !== 'manual_payment'], ['Оплата', paid], [o.kind === 'invite' ? 'Ссылка выдана' : 'Код выдан', o.status === 'delivered']];
+      return '<ol class="order__steps">' + s.map(function (x) { return '<li class="' + (x[1] ? 'is-done' : '') + '">' + x[0] + '</li>'; }).join('') + '</ol>';
+    };
+    var tgBlock = function (o) {
+      if (!o.bot || o.telegramLinked) return o.telegramLinked ? '<p class="small muted">Telegram подключён — код и напоминания придут туда.</p>' : '';
+      return '<div class="card order__tg"><p><strong>Получать код и напоминания в Telegram</strong></p><p class="small">Бот пришлёт код, замену и напомнит, когда подписку пора продлить.</p>' +
+        '<a class="btn btn--blue" target="_blank" rel="noopener" href="https://t.me/' + esc(o.bot) + '?start=o_' + esc(token) + '">Открыть бота</a></div>';
+    };
+    var ticketBlock = function (o) {
+      if (o.status !== 'delivered') return '';
+      if (o.ticket && (o.ticket.status === 'new' || o.ticket.status === 'in_work')) return '<p class="note">Обращение принято. Проверим и ответим здесь и в Telegram — обычно в течение часа, в рабочее время.</p>';
+      var res = o.ticket && o.ticket.resolution ? '<p class="note">' + esc(o.ticket.status === 'approved' ? 'Код заменён — новый код выше.' : o.ticket.resolution) + '</p>' : '';
+      return res + '<details class="order__help"><summary>' + (o.kind === 'invite' ? 'Ссылка не работает' : 'Код не сработал') + '</summary>' +
+        '<form id="ticket-form" class="stack"><label class="fld"><span>Что произошло</span><textarea name="message" rows="3" required placeholder="Например: «Промокод уже активирован» при вводе на plus.yandex.kz/gift"></textarea></label>' +
+        '<label class="fld"><span>Скриншот ошибки (по желанию)</span><input type="file" name="screenshot" accept="image/*"></label>' +
+        '<p class="dlg__err" role="alert" hidden></p><button class="btn btn--blue" type="submit">Отправить на проверку</button>' +
+        '<p class="small muted">Заменим код после проверки — обычно в течение часа. Скриншот ускорит проверку.</p></form></details>';
+    };
+    var render = function (o) {
+      var h = steps(o);
+      lead.textContent = 'Заказ ' + o.code + ' · ' + o.plan + ' · ' + nf(o.amount) + (o.isGift ? ' · в подарок' : '');
+      if (o.status === 'awaiting_payment') {
+        h += '<div class="card order__main"><p class="h3">Оплатите счёт в Kaspi</p><p>Счёт на <strong>' + nf(o.amount) + '</strong> отправлен на номер <strong>' + esc(o.phone) + '</strong>.</p>' +
+          '<ol class="order__how"><li>Откройте приложение Kaspi.kz.</li><li>Нажмите на уведомление о счёте или откройте «Платежи» → «Счета на оплату».</li><li>Оплатите — код появится здесь автоматически.</li></ol>' +
+          '<p class="small muted"><span class="spin" aria-hidden="true"></span> Ждём оплату. Счёт действует 30 минут.</p></div>';
+      } else if (o.status === 'paid' || (o.status === 'waiting_stock')) {
+        h += '<div class="card order__main"><p class="h3">Оплата получена</p><p>' + (o.status === 'waiting_stock' ? 'Готовим ' + (o.kind === 'invite' ? 'ссылку-приглашение' : 'код') + ' — пришлём сюда и в Telegram, как только будет готово. Обычно это занимает до часа в рабочее время.' : 'Выдаём код…') + '</p></div>';
+      } else if (o.status === 'delivered' && o.promoCode) {
+        h += '<div class="card order__main"><p class="h3">Ваш промокод</p><div class="order__code"><code>' + esc(o.promoCode) + '</code><button type="button" class="btn btn--sun" data-z="copy">Скопировать</button></div>' +
+          '<ol class="order__how"><li>Откройте <a href="https://plus.yandex.kz/gift" target="_blank" rel="noopener">plus.yandex.kz/gift</a> и войдите в свой Яндекс ID.</li><li>Вставьте код и нажмите «Активировать».</li></ol>' +
+          '<p class="small"><a href="' + base + 'pomoshch/aktivaciya-promokoda/">Подробная инструкция с картинками</a></p></div>';
+      } else if (o.status === 'delivered' && o.invite) {
+        h += '<div class="card order__main"><p class="h3">Ваша ссылка-приглашение</p><div class="order__code"><code>' + esc(o.invite.link) + '</code><button type="button" class="btn btn--sun" data-z="copy">Скопировать</button></div>' +
+          '<p>Откройте ссылку и примите приглашение своим Яндекс ID. Срок — до ' + new Date(o.invite.endsAt).toLocaleDateString('ru-RU') + '.</p>' +
+          '<p class="small"><a href="' + base + 'priglashenie-v-yandex-plus/kak-prinyat/">Как принять приглашение</a></p></div>';
+      } else if (o.status === 'delivered') {
+        h += '<div class="card order__main"><p class="h3">Заказ выполнен</p></div>';
+      } else if (o.status === 'manual_payment') {
+        h += '<div class="card order__main"><p class="h3">Свяжемся с вами для оплаты</p><p>Номер ' + esc(o.phone) + ' не казахстанский, поэтому счёт в Kaspi отправить нельзя. Напишем вам в рабочее время и предложим способ оплаты.</p></div>';
+      } else if (o.status === 'invoice_failed') {
+        h += '<div class="card order__main"><p class="h3">Счёт задерживается</p><p>Не получилось отправить счёт в Kaspi. Мы уже разбираемся и отправим его повторно — обновлять страницу не нужно.</p></div>';
+      } else if (o.status === 'cancelled' || o.status === 'refunded') {
+        h += '<div class="card order__main"><p class="h3">' + esc(o.statusText) + '</p><p>Если это ошибка — напишите в <a href="' + base + 'kontakty/">поддержку</a> и укажите номер заказа ' + esc(o.code) + '.</p></div>';
+      }
+      if (o.canResend) {
+        var nf404 = o.invoice && o.invoice.clientNotFound;
+        h += '<div class="card order__main"><p class="h3">' + (nf404 ? 'Номер не найден в Kaspi' : 'Счёт не оплачен вовремя') + '</p>' +
+          '<p>' + (nf404 ? 'На номере ' + esc(o.phone) + ' нет Kaspi. Укажите номер, на котором установлено приложение Kaspi.kz.' : 'Счёт истёк. Отправим новый — оплатите его в течение 30 минут.') + '</p>' +
+          '<form id="resend-form" class="row">' + (nf404 ? '<input type="tel" name="phone" class="inp" placeholder="+7 7__ ___ __ __" required>' : '') +
+          '<button class="btn btn--sun" type="submit">Отправить счёт заново</button></form><p class="dlg__err" role="alert" hidden></p></div>';
+      }
+      h += tgBlock(o) + ticketBlock(o);
+      h += '<p class="small muted">Сохраните эту страницу — по ней всегда видно код и статус. Вопрос по заказу: <a href="' + base + 'kontakty/">поддержка</a>, номер заказа ' + esc(o.code) + '.</p>';
+      var state = JSON.stringify(o);
+      if (state === lastState) return;
+      lastState = state;
+      body.innerHTML = h;
+      bindOrder(o);
+    };
+    var bindOrder = function (o) {
+      var copy = $('[data-z=copy]', body);
+      if (copy) copy.addEventListener('click', function () {
+        var t = $('.order__code code', body).textContent;
+        (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { copy.textContent = 'Скопировано'; }, function () { copy.textContent = 'Выделите и скопируйте'; });
+      });
+      var rf = $('#resend-form', body);
+      if (rf) {
+        $$('input[type=tel]', rf).forEach(function (i) { i.addEventListener('input', function () { i.value = phoneMask(i.value); }); });
+        rf.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var err = rf.nextElementSibling, btn = $('button', rf);
+          btn.disabled = true;
+          api('/resend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rf.phone ? { phone: rf.phone.value.replace(/\D/g, '') } : {}) })
+            .then(function (j) { lastState = ''; render(j); poll(); })
+            .catch(function (x) { showErr(err, x.message); btn.disabled = false; });
+        });
+      }
+      var tf = $('#ticket-form', body);
+      if (tf) tf.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var err = $('.dlg__err', tf), btn = $('button', tf);
+        btn.disabled = true; btn.textContent = 'Отправляем…';
+        api('/ticket', { method: 'POST', body: new FormData(tf) })
+          .then(function (j) { lastState = ''; render(j); load(); })
+          .catch(function (x) { showErr(err, x.message); btn.disabled = false; btn.textContent = 'Отправить на проверку'; });
+      });
+    };
+    var load = function () {
+      return api('').then(function (o) {
+        render(o);
+        var live = ['awaiting_payment', 'paid', 'waiting_stock', 'invoice_failed'].indexOf(o.status) >= 0 || (o.ticket && (o.ticket.status === 'new' || o.ticket.status === 'in_work'));
+        clearTimeout(timer);
+        if (live) timer = setTimeout(load, o.status === 'awaiting_payment' || o.status === 'paid' ? 4000 : 20000);
+      }).catch(function (x) {
+        lead.textContent = x.message === 'Заказ не найден' ? 'Заказ не найден. Проверьте ссылку.' : 'Не получилось загрузить заказ. Обновите страницу.';
+      });
+    };
+    var poll = load;
+    if (!token) {
+      var list = store.get('pm_orders') || [];
+      if (list[0]) { location.hash = list[0]; token = list[0]; load(); }
+      else lead.textContent = 'Ссылка на заказ — в сообщении после оформления. Если потеряли её, напишите в поддержку.';
+    } else load();
+    window.addEventListener('hashchange', function () { token = location.hash.slice(1); lastState = ''; load(); });
   }
 
   /* Калькулятор срока: data-calc='{"official":2499,"prices":{"3":7490,...}}' */
@@ -63,7 +266,7 @@
       o('off', nf(off));
       o('save', save > 50 ? nf(save) + ' (−' + Math.round(save * 100 / off) + '%)' : 'как у Яндекса, но без карты и автопродления');
       o('until', until.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s(?=г\.$)/, ' '));
-      if (buy) { buy.setAttribute('data-buy', 'Промокод Яндекс Плюс на ' + m + ' ' + plural(Number(m))); buy.setAttribute('data-price', nf(price)); }
+      if (buy) { buy.setAttribute('data-buy', 'Промокод Яндекс Плюс на ' + m + ' ' + plural(Number(m))); buy.setAttribute('data-price', nf(price)); buy.setAttribute('data-plan', 'p' + m); }
     };
     $$('[data-m]', box).forEach(function (b) {
       b.addEventListener('click', function () { press(box, b); set(b.getAttribute('data-m')); });
@@ -235,4 +438,64 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw); else draw();
     draw();
   });
+
+  /* Слайдер первого экрана: подпись, экран телефона и фон меняются вместе; автопрокрутка 5 с */
+  var hs = $('.hs');
+  if (hs) {
+    var keys = $$('.hs__caps li', hs).map(function (li) { return li.getAttribute('data-k'); });
+    var cur = 0, timer = null, DUR = 5000;
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var load = function (n) {
+      var ph = $$('.hs__phone', hs)[(n + keys.length) % keys.length], img = ph && $('img[data-src]', ph);
+      if (img) { img.src = img.getAttribute('data-src'); img.removeAttribute('data-src'); }
+    };
+    window.addEventListener('load', function () { setTimeout(function () { load(1); }, 1200); });
+    var restart = function () {
+      clearTimeout(timer);
+      hs.classList.remove('is-playing');
+      if (still || hs.classList.contains('is-paused')) return;
+      void hs.offsetWidth; /* перезапуск анимации кольца */
+      hs.classList.add('is-playing');
+      timer = setTimeout(function () { show(cur + 1); }, DUR);
+    };
+    var show = function (n) {
+      cur = (n + keys.length) % keys.length;
+      var k = keys[cur];
+      hs.setAttribute('data-k', k);
+      document.body.setAttribute('data-hs', k); /* шапка перекрашивается под слайд */
+      load(cur); load(cur + 1); load(cur - 1); /* экраны текущего и соседних слайдов */
+      var ph = $$('.hs__phone', hs), n = ph.length;
+      ph.forEach(function (el, i) {
+        el.classList.toggle('is-prev', i === (cur - 1 + n) % n);
+        el.classList.toggle('is-next', i === (cur + 1) % n);
+      });
+      ['.hs__bg i', '.hs__caps li', '.hs__phone', '.hs__tile'].forEach(function (sel) {
+        $$(sel, hs).forEach(function (el, i) {
+          var on = el.getAttribute('data-k') ? el.getAttribute('data-k') === k : i === cur;
+          el.classList.toggle('is-on', on);
+        });
+      });
+      restart();
+    };
+    hs.style.setProperty('--hs-dur', DUR / 1000 + 's');
+    $('[data-hs=prev]', hs).addEventListener('click', function () { show(cur - 1); });
+    $('[data-hs=next]', hs).addEventListener('click', function () { show(cur + 1); });
+    var pause = function (on) { hs.classList.toggle('is-paused', on); if (on) clearTimeout(timer); else restart(); };
+    hs.addEventListener('mouseenter', function () { pause(true); });
+    hs.addEventListener('mouseleave', function () { pause(false); });
+    hs.addEventListener('focusin', function () { pause(true); });
+    hs.addEventListener('focusout', function () { pause(false); });
+    document.addEventListener('visibilitychange', function () { pause(document.hidden); });
+    /* свайп */
+    var x0 = null;
+    hs.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    hs.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) show(cur + (dx < 0 ? 1 : -1));
+    });
+    /* ?slide=kino — открыть слайд под рекламную кампанию (music, kino, alice) */
+    var start = keys.indexOf(new URLSearchParams(location.search).get('slide'));
+    show(start > 0 ? start : 0);
+  }
 })();

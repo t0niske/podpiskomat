@@ -4,3 +4,7 @@
 - yandex-music-icon.svg — File:Yandex_Music_icon.svg
 - alisa.svg — File:Alisa_Yandex.svg
 - yandex-plus.svg — файл владельца сайта (знак Яндекс Плюса)
+- kinopoisk.svg — File:Kinopoisk_colored_logo_(2021-present).svg
+- kinopoisk-icon.svg — File:Kinopoisk_orange_color_logo_(2021-present).svg
+- yandex-eda-icon.svg — File:Yandex_Eats_icon.svg
+- yandex-go.svg — File:Yandex_Go_logo_2024.svg
