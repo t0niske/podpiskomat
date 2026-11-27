@@ -635,3 +635,102 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
 @media (min-width: 1001px) { .home[data-hs="eda"] .hdr .nav a { color: #000; } }
 @media (max-width: 960px) { .hs__lead { font-size: 15px; } }
 @media (max-width: 370px) { .hs__lead { font-size: 14px; } }
+
+/* ── Седьмой заход (десктоп): текст слева, веер телефонов справа, капсула-навигация над веером ── */
+@media (min-width: 961px) {
+  .home .hs__in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; justify-items: stretch; gap: 24px; max-width: 1232px; padding: 96px 56px 0; height: 100%; position: relative; }
+  .hs__text { align-items: flex-start; text-align: left; max-width: 580px; padding-bottom: 40px; align-self: center; }
+  .hs__chip { align-self: flex-start; }
+  .hs__h1 { font-size: clamp(2.8rem, 4.2vw, 4rem); }
+  .hs__lead { max-width: 520px; }
+  .hs__cta { justify-content: flex-start; }
+  /* капсула: ‹ подпись › над веером, в правой колонке */
+  .hs__nav { position: absolute; z-index: 4; top: 104px; right: 56px; width: calc(50% - 68px); max-width: none; margin: 0;
+    display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; grid-template-areas: "prev cap next"; gap: 8px; align-items: center; }
+  .hs__nav > * { justify-self: center; }
+  .hs__caps { grid-area: cap; justify-self: center; text-align: center; padding: 10px 20px; border-radius: 999px; background: rgba(255,255,255,.18); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); min-height: 0; }
+  .hs[data-k="music"] .hs__caps, .hs[data-k="eda"] .hs__caps { background: rgba(255,255,255,.45); }
+  .hs__caps li { white-space: nowrap; }
+  .hs__nav [data-hs="prev"] { grid-area: prev; } .hs__nav [data-hs="next"] { grid-area: next; }
+  .hs__arr { width: 40px; height: 40px; }
+  .hs__ring { width: 40px; height: 40px; }
+  /* веер */
+  .hs__stage { height: 100%; min-height: 0; align-self: stretch; align-items: flex-end; max-width: none; padding-top: 60px; }
+  .hs__device { width: 290px; height: min(560px, calc(100svh - 190px)); margin-bottom: -40px; }
+  .hs__phone.is-prev, .hs__phone.is-next { opacity: .32; filter: blur(1.5px) saturate(.8); }
+  .hs__phone.is-prev { transform: translate(-150px, 70px) scale(.84) rotate(-12deg); }
+  .hs__phone.is-next { transform: translate(150px, 70px) scale(.84) rotate(12deg); }
+}
+/* иконки сервисов вокруг веера (правая половина) */
+@media (min-width: 1200px) {
+  .hs__orbit { left: 50%; right: 0; }
+  .hs__orb { width: 72px; height: 72px; border-radius: 20px; }
+  .hs__orb img[width="52"] { width: 44px; height: 44px; }
+  .hs__orb--o1 { left: 4%; top: 26%; }
+  .hs__orb--o2 { left: 0%; top: 50%; width: 96px; height: 56px; }
+  .hs__orb--o3 { left: 8%; top: 74%; width: 64px; height: 64px; }
+  .hs__orb--o4 { right: 4%; top: 26%; left: auto; }
+  .hs__orb--o5 { right: 0%; top: 50%; width: 100px; height: 56px; left: auto; }
+  .hs__orb--o6 { right: 7%; top: 74%; width: 66px; height: 66px; left: auto; }
+}
+@media (min-width: 961px) {
+  .home .hs { height: clamp(600px, 100svh, 760px); }
+  .hs__nav { grid-template-columns: 40px auto 40px; justify-content: center; }
+  .hs__caps { width: max-content; max-width: 100%; }
+}
+@media (min-width: 1200px) {
+  .hs__orb--o2, .hs__orb--o5 { display: none; }
+  .hs__orb--o1 { left: 3%; top: 24%; } .hs__orb--o4 { right: 3%; top: 24%; }
+  .hs__orb--o3 { left: 5%; top: 70%; } .hs__orb--o6 { right: 5%; top: 70%; }
+}
+@media (min-width: 1200px) { .hs__orbit { right: max(0px, calc((100% - 1232px) / 2)); } }
+
+/* ── Восьмой заход: отступ перед кнопкой; стрелки по бокам веера, подпись — карточка у телефона ── */
+.hs__cta { margin-top: 12px; }
+@media (min-width: 961px) {
+  .hs__cta { margin-top: 20px; }
+  .hs__nav { display: block; top: 96px; bottom: 0; height: auto; pointer-events: none; }
+  .hs__nav .hs__arr { position: absolute; top: 46%; width: 52px; height: 52px; pointer-events: auto; background: rgba(255,255,255,.28); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(11,27,63,.18); }
+  .hs__nav [data-hs="prev"] { left: 0; }
+  .hs__nav [data-hs="next"] { right: 0; }
+  .hs__nav .hs__ring { width: 52px; height: 52px; }
+  .hs[data-k="music"] .hs__arr, .hs[data-k="eda"] .hs__arr { background: rgba(255,255,255,.55); }
+  .hs__caps { position: absolute; left: 50%; bottom: 72px; transform: translateX(-108%); width: 250px; max-width: none; padding: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: auto; text-align: left; }
+  .hs__caps li { white-space: normal; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--white); color: var(--ink); box-shadow: 0 16px 40px rgba(11,27,63,.25); font-size: 15px; line-height: 1.3; }
+  .hs__caps li::before { content: ""; flex: none; width: 36px; height: 36px; border-radius: 10px; background: #F1F3F8 center / 26px no-repeat; }
+  .hs__caps li[data-k="plus"]::before, .hs__caps li[data-k="points"]::before { background-image: url(brand/yandex-plus.svg); }
+  .hs__caps li[data-k="music"]::before { background: url(brand/yandex-music-icon.svg) center / 36px no-repeat; }
+  .hs__caps li[data-k="kino"]::before { background: #111 url(brand/kinopoisk-icon.svg) center / 30px auto no-repeat; }
+  .hs__caps li[data-k="books"]::before { background: #E1F6F1; content: "К"; display: grid; place-items: center; font: 800 18px/1 var(--f-hero); color: #007E8F; }
+  .hs__caps li[data-k="alice"]::before { background-image: url(brand/alisa.svg); }
+  .hs__caps li[data-k="taxi"]::before { background: #F1F3F8 url(brand/yandex-go.svg) center / 30px auto no-repeat; }
+  .hs__caps li[data-k="eda"]::before { background: url(brand/yandex-eda-icon.svg) center / 36px no-repeat; }
+  .hs__caps li { transform: translateY(10px); }
+  .hs__caps li.is-on { transform: none; }
+}
+@media (min-width: 961px) { .hs__caps li { text-wrap: pretty; } .hs__caps { width: 264px; } }
+@media (min-width: 1200px) and (max-height: 780px) { .hs__orb--o3 { display: none; } }
+
+
+
+/* ── Девятый заход (десктоп): подпись слайда — текст над веером, стрелки по бокам ── */
+@media (min-width: 961px) {
+  .hs__caps { top: 22px; bottom: auto; left: 64px; right: 64px; width: auto; transform: none; text-align: center; pointer-events: none; }
+  .hs__caps li { background: none; box-shadow: none; color: inherit; justify-content: center; padding: 0; font-size: 18px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+  .hs__caps li::before { display: none; }
+  .hs__stage { padding-top: 76px; }
+}
+@media (min-width: 961px) {
+  .hs[data-k="music"] .hs__caps, .hs[data-k="eda"] .hs__caps { background: none; }
+  .hs__caps li { max-width: 30ch; margin: 0 auto; }
+}
+@media (min-width: 1200px) { .hs__orb--o1, .hs__orb--o4 { top: 32%; } }
+
+/* ── Десятый заход (десктоп): стрелки на одной линии с подписью над веером ── */
+@media (min-width: 961px) {
+  .hs__nav .hs__arr { top: 12px; width: 48px; height: 48px; }
+  .hs__nav .hs__ring { width: 48px; height: 48px; }
+  .hs__nav [data-hs="prev"] { left: 4%; }
+  .hs__nav [data-hs="next"] { right: 4%; }
+  .hs__caps { top: 12px; left: calc(4% + 60px); right: calc(4% + 60px); min-height: 48px; display: grid; align-items: center; }
+}
