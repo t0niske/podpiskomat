@@ -734,3 +734,10 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
   .hs__nav [data-hs="next"] { right: 4%; }
   .hs__caps { top: 12px; left: calc(4% + 60px); right: calc(4% + 60px); min-height: 48px; display: grid; align-items: center; }
 }
+
+/* ── Одиннадцатый заход: без плашки «К» в подписи, подпись по центру стрелок, подзаголовок крупнее на телефоне ── */
+.hs__caps li::before, .hs__caps li[data-k]::before { content: none !important; display: none !important; }
+.hs__caps { align-items: center; }
+.hs__caps li { align-self: center; }
+@media (max-width: 960px) { .hs__lead { font-size: 17px; line-height: 1.4; } }
+@media (max-width: 370px) { .hs__lead { font-size: 16px; } }
