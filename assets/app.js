@@ -526,7 +526,7 @@
     var plTrack = $('.pl__track', pl), plArrows = $$('.pl__arr', pl);
     var plStep = function () { var c = $('.pl__card', plTrack); return c ? c.getBoundingClientRect().width + 20 : 300; };
     plArrows.forEach(function (b) { b.addEventListener('click', function () { plTrack.scrollBy({ left: plStep() * 2 * Number(b.getAttribute('data-pl')) }); }); });
-    var plUpd = function () { var max = plTrack.scrollWidth - plTrack.clientWidth; plArrows[0].disabled = plTrack.scrollLeft < 4; plArrows[1].disabled = plTrack.scrollLeft > max - 4; };
+    var plUpd = function () { var max = plTrack.scrollWidth - plTrack.clientWidth; plArrows[0].disabled = plTrack.scrollLeft < 4; plArrows[1].disabled = plTrack.scrollLeft > max - 4; var rail = plTrack.parentElement; if (rail) rail.classList.toggle('is-end', plTrack.scrollLeft > max - 4); };
     plTrack.addEventListener('scroll', plUpd, { passive: true }); window.addEventListener('resize', plUpd); plUpd();
   }
   /* «Для чего вам Плюс»: подсветка идёт за курсором */
@@ -549,4 +549,12 @@
       });
     });
   });
+  /* «Полезное»: стрелки ленты */
+  var gdGrid = $('.gd__grid'), gdBtns = $$('[data-gd]');
+  if (gdGrid && gdBtns.length) {
+    var gdStep = function () { var c = $('.gd__card', gdGrid); return c ? c.getBoundingClientRect().width + 20 : 320; };
+    gdBtns.forEach(function (bt) { bt.addEventListener('click', function () { gdGrid.scrollBy({ left: gdStep() * Number(bt.getAttribute('data-gd')) }); }); });
+    var gdUpd = function () { var max = gdGrid.scrollWidth - gdGrid.clientWidth; gdBtns[0].disabled = gdGrid.scrollLeft < 4; gdBtns[1].disabled = gdGrid.scrollLeft > max - 4; };
+    gdGrid.addEventListener('scroll', gdUpd, { passive: true }); window.addEventListener('resize', gdUpd); gdUpd();
+  }
 })();
