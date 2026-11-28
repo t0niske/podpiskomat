@@ -1228,3 +1228,139 @@ h1, h2, h3 { --f-hero: var(--f-text); --f-head: var(--f-text); }
   .tr__in::after { content: ""; position: absolute; z-index: -1; left: -16px; right: -16px; bottom: -24px; height: 340px; pointer-events: none; filter: blur(36px);
     background: radial-gradient(45% 55% at 8% 60%, rgba(235,70,159,.45), transparent 72%), radial-gradient(50% 45% at 50% 25%, rgba(206,120,240,.35), transparent 72%), radial-gradient(45% 55% at 95% 60%, rgba(140,80,240,.42), transparent 72%); }
 }
+
+/* ── Шапка: «Тарифы» с выпадающим списком ── */
+.nav__dd { position: relative; }
+.nav__ddb { display: inline-flex; align-items: center; gap: 4px; padding: 8px 12px; border: 0; border-radius: 999px; background: none; color: var(--ink); font: 600 15px/1.45 var(--f-text); cursor: pointer; transition: background-color .15s var(--ease), color .15s var(--ease); }
+.nav__ddb svg { transition: transform .2s var(--ease); }
+.nav__ddb:hover { background: var(--panel); color: var(--blue); }
+.nav__menu { display: none; position: absolute; z-index: 30; top: calc(100% + 10px); left: -8px; width: 300px; padding: 8px; border-radius: 22px; background: var(--white); box-shadow: 0 18px 44px rgba(11,27,63,.18); }
+.nav__menu::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px; }
+.nav__dd:hover .nav__menu, .nav__dd:focus-within .nav__menu, .nav__dd.is-open .nav__menu { display: grid; }
+.nav__dd:hover .nav__ddb svg, .nav__dd.is-open .nav__ddb svg { transform: rotate(180deg); }
+.nav .nav__ti, .home .nav .nav__ti { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; border-radius: 14px; color: var(--ink); font-weight: 500; }
+.nav__ti b { font-weight: 700; }
+.nav__ti em { padding: 3px 8px; border-radius: 999px; background: var(--plus-grad); color: #fff; font: 700 11px/1 var(--f-text); font-style: normal; }
+.nav__ti span { margin-left: auto; color: var(--muted); font-weight: 600; }
+.nav .nav__ti:hover, .nav .nav__ti[aria-current], .home .nav .nav__ti:hover { background: #F4F0FF; color: var(--ink); }
+.nav .nav__all, .home .nav .nav__all { margin-top: 4px; padding: 12px 14px; border-top: 1px solid #EBEEF5; border-radius: 0 0 14px 14px; color: #6D3BE0; font-weight: 700; }
+.nav .nav__all:hover, .home .nav .nav__all:hover { background: #F4F0FF; color: #4B22B8; }
+.home .nav__ddb { color: var(--white); }
+.home .nav__ddb:hover { background: rgba(255,255,255,.18); color: var(--white); }
+@media (min-width: 1001px) { .home[data-hs="music"] .hdr .nav__ddb, .home[data-hs="eda"] .hdr .nav__ddb { color: var(--ink); } }
+@media (max-width: 1000px) {
+  .nav__ddb { width: 100%; justify-content: space-between; padding: 12px 16px; border-radius: 16px; color: var(--ink); pointer-events: none; }
+  .home .nav__ddb { color: var(--ink); }
+  .nav__ddb svg { display: none; }
+  .nav__menu, .nav__dd:hover .nav__menu { display: grid; position: static; width: auto; padding: 0 0 6px 8px; box-shadow: none; background: none; }
+  .nav__menu::before { display: none; }
+  .nav .nav__ti, .home .nav .nav__ti { padding: 10px 16px; }
+}
+
+/* ── Главная: ссылка с цифры и срока тарифа на его страницу ── */
+.pl__lnk { display: block; color: inherit; text-decoration: none; }
+h3 .pl__lnk { display: inline; }
+.pl__lnk:hover { color: #6D3BE0; }
+
+/* ── Страница тарифа ── */
+.tp { max-width: var(--home-w); margin: 0 auto; padding: 32px var(--home-pad) 48px; }
+.tp__in { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 56px; align-items: start; }
+.tp__chip { display: inline-block; padding: 7px 14px; border-radius: 999px; background: #F1ECFF; color: #6D3BE0; font: 700 14px/1 var(--f-text); }
+.tp__h1 { margin: 18px 0 0; font: 800 clamp(2.4rem, 4.2vw, 3.8rem)/1.03 var(--f-text); letter-spacing: -.03em; color: var(--ink); }
+.tp__lead { margin: 20px 0 0; max-width: 58ch; color: var(--muted); font-size: 19px; line-height: 1.55; }
+.tp__facts { margin: 28px 0 0; max-width: 640px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tp__facts > div { padding: 16px 18px; border-radius: 20px; background: var(--white); box-shadow: 0 8px 24px rgba(11,27,63,.05); }
+.tp__facts dt { color: var(--muted); font-size: 13.5px; }
+.tp__facts dd { margin: 4px 0 0; font: 700 17px/1.3 var(--f-text); color: var(--ink); }
+.tp__sw { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.tp__sw-i { padding: 10px 16px; border-radius: 999px; background: var(--white); color: var(--ink); font: 600 15px/1 var(--f-text); text-decoration: none; box-shadow: 0 4px 14px rgba(11,27,63,.05); }
+a.tp__sw-i:hover { color: #6D3BE0; }
+.tp__sw-i.is-cur { background: var(--ink); color: #fff; }
+.tp__card { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 32px; background: var(--white); box-shadow: 0 18px 44px rgba(11,27,63,.1); border: 2px solid transparent; }
+.tp__card.is-hit { border-color: #8341EF; box-shadow: 0 18px 44px rgba(131,65,239,.22); }
+.tp__num { display: block; width: 100%; height: 220px; margin: -10px 0 -16px; object-fit: contain; mix-blend-mode: multiply; }
+.tp__unit { margin: 0; font: 800 26px/1 var(--f-text); text-transform: uppercase; letter-spacing: .02em; color: var(--ink); }
+.tp2 { max-width: var(--home-w); margin: 0 auto; padding: 40px var(--home-pad); }
+.tp2__h2, .tp2__sub { text-align: left; margin-left: 0; }
+.tp__fits { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.tp__fit { padding: 26px; border-radius: 28px; background: var(--white); box-shadow: 0 10px 30px rgba(11,27,63,.05); }
+.tp__fit-t { margin: 0 0 8px; font: 700 20px/1.25 var(--f-text); color: var(--ink); }
+.tp__fit-d { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.5; }
+.tp__nbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.tp__nb { display: flex; flex-direction: column; gap: 4px; padding: 20px 24px; border-radius: 24px; background: linear-gradient(160deg, #F1E8FF, #E9E0FF); color: var(--ink); text-decoration: none; transition: transform .2s var(--ease); }
+.tp__nb:hover { transform: translateY(-2px); color: var(--ink); }
+.tp__nb-k { color: #6D3BE0; font: 700 13px/1 var(--f-text); text-transform: uppercase; letter-spacing: .06em; }
+.tp__nb-t { font: 700 22px/1.2 var(--f-text); }
+.tp__nb-d { color: var(--muted); font-size: 15px; }
+.tp__tbl { margin-top: 32px; overflow-x: auto; border-radius: 28px; background: var(--white); box-shadow: 0 10px 30px rgba(11,27,63,.05); }
+.tp__tbl table { width: 100%; border-collapse: collapse; font-size: 16px; }
+.tp__tbl th, .tp__tbl td { padding: 18px 24px; text-align: left; border-top: 1px solid #EBEEF5; }
+.tp__tbl thead th { border-top: 0; color: var(--muted); font: 700 14px/1.2 var(--f-text); }
+.tp__tbl thead th:last-child { color: #6D3BE0; }
+.tp__tbl tbody th { color: var(--muted); font-weight: 500; width: 26%; }
+.tp__tbl td:last-child { background: #FAF6FF; font-weight: 700; color: var(--ink); }
+@media (max-width: 1000px) { .tp__in { grid-template-columns: 1fr; gap: 28px; } .tp__card { position: static; max-width: 420px; } }
+@media (max-width: 760px) {
+  .tp { padding: 16px 16px 32px; } .tp2 { padding: 32px 16px; }
+  .tp__h1 { font-size: 2.3rem; } .tp__lead { font-size: 17px; }
+  .tp__facts { grid-template-columns: 1fr 1fr; gap: 10px; } .tp__facts > div { padding: 12px 14px; border-radius: 16px; } .tp__facts dd { font-size: 15px; }
+  .tp__sw { flex-wrap: nowrap; overflow-x: auto; margin-right: -16px; padding-right: 16px; scrollbar-width: none; } .tp__sw-i { flex: none; }
+  .tp__fits { grid-template-columns: 1fr; gap: 12px; margin-top: 24px; } .tp__fit { padding: 20px; border-radius: 24px; }
+  .tp__nbs { grid-template-columns: 1fr; gap: 10px; }
+  .tp__tbl { margin-top: 24px; border-radius: 22px; } .tp__tbl th, .tp__tbl td { padding: 12px 14px; font-size: 14px; }
+}
+/* страница тарифа на планшете и телефоне: без вылета за экран, карточка с ценой сразу после вводного текста */
+@media (max-width: 1000px) {
+  .tp__in { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .tp__txt { display: contents; }
+  .tp__chip { justify-self: start; }
+  .tp__card { order: 1; margin-top: 24px; width: 100%; }
+  .tp__facts { order: 2; } .tp__sw { order: 3; }
+}
+
+/* карточка срока, выбранного в меню «Тарифы» */
+#kupit { scroll-margin-top: 88px; }
+@keyframes pl-flash { 0%, 100% { box-shadow: 0 0 0 0 rgba(131,65,239,0); } 30% { box-shadow: 0 0 0 4px rgba(131,65,239,.55), 0 18px 44px rgba(131,65,239,.25); } }
+.pl__card.is-flash { animation: pl-flash 1.6s var(--ease) .35s 1; }
+@media (prefers-reduced-motion: reduce) { .pl__card.is-flash { animation: none; } }
+
+/* ── Мобильное меню на весь экран ── */
+.menu-x, .nav__foot { display: none; }
+@media (max-width: 1000px) {
+  .nav { position: fixed; inset: 0; z-index: -1; display: flex; flex-direction: column; gap: 2px; padding: 96px 16px calc(24px + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: none; background: var(--white); overflow-y: auto; overscroll-behavior: contain;
+    opacity: 0; visibility: hidden; transform: translateY(-8px); transition: opacity .2s var(--ease), transform .2s var(--ease), visibility .2s; }
+  .nav.is-open { opacity: 1; visibility: visible; transform: none; }
+  .nav > a, .home .nav > a { padding: 14px 16px; border-radius: 16px; font-size: 19px; font-weight: 700; color: var(--ink); }
+  .nav__ddb, .home .nav__ddb { padding: 14px 16px 6px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .nav__menu, .nav__dd:hover .nav__menu { padding: 0 0 10px; margin-bottom: 8px; border-bottom: 1px solid #EBEEF5; }
+  .nav .nav__ti, .home .nav .nav__ti { padding: 12px 16px; font-size: 17px; }
+  .nav .nav__all, .home .nav .nav__all { border-top: 0; border-radius: 14px; font-size: 16px; }
+  .nav .nav__buy { display: flex; justify-content: center; margin-top: auto; padding: 18px 24px; border-radius: 999px; font-size: 17px; color: var(--ink); }
+  .nav > .nav__buy { margin-top: 24px; }
+  html.menu-open { overflow: hidden; }
+  html.menu-open .hdr__bar { box-shadow: none; }
+  html.menu-open .home .hdr { position: fixed; }
+  html.menu-open .menu-ico { display: none; }
+  html.menu-open .menu-x { display: block; }
+  html.menu-open .hdr .logo, html.menu-open .home .hdr .logo { color: #5B3BF0; }
+  html.menu-open .hdr .menu-btn, html.menu-open .home .hdr .menu-btn { color: var(--ink); }
+  .home .menu-x { width: 32px; height: 32px; }
+  .sticky-buy { z-index: 15; }
+  html.menu-open .sticky-buy { display: none; }
+}
+@media (max-width: 1000px) {
+  .nav { flex-wrap: nowrap; }
+  .nav > * { flex: none; }
+  .nav__menu, .nav__dd:hover .nav__menu { border-radius: 0; }
+}
+@media (max-width: 1000px) {
+  html.menu-open .hdr, html.menu-open .home .hdr { background: var(--white); padding-bottom: 8px; }
+  html.menu-open .hdr__bar, html.menu-open .home .hdr__bar { background: var(--white); }
+  .nav { padding-top: 92px; padding-bottom: 0; }
+  .nav > a, .home .nav > a { padding: 12px 16px; }
+  .nav .nav__ti, .home .nav .nav__ti { padding: 10px 16px; }
+}
+@media (max-width: 1000px) {
+  .nav__foot { display: block; position: sticky; bottom: 0; margin: 12px -16px 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(rgba(255,255,255,0), var(--white) 12px); }
+  .nav .nav__foot .nav__buy { display: flex; justify-content: center; margin: 0; padding: 18px 24px; border-radius: 999px; font-size: 17px; color: var(--ink); }
+}

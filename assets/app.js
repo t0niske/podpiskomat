@@ -17,10 +17,19 @@
   /* Мобильное меню */
   var menuBtn = $('.menu-btn'), nav = $('.nav');
   if (menuBtn && nav) {
-    menuBtn.addEventListener('click', function () {
-      var open = nav.classList.toggle('is-open');
+    var setMenu = function (open) {
+      nav.classList.toggle('is-open', open);
+      document.documentElement.classList.toggle('menu-open', open);
       menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
+      menuBtn.setAttribute('aria-label', open ? 'Закрыть меню' : 'Меню');
+      var mbt = menuBtn.querySelector('span'); if (mbt) mbt.textContent = open ? 'Закрыть' : 'Меню';
+    };
+    window.pmSetMenu = setMenu;
+    menuBtn.addEventListener('click', function () { setMenu(!nav.classList.contains('is-open')); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('is-open')) { setMenu(false); menuBtn.focus(); } });
+    /* ссылка внутри страницы (например, «Купить» → #kupit) закрывает меню */
+    nav.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a && a.hash && a.pathname === location.pathname) setMenu(false); });
+    window.addEventListener('resize', function () { if (window.innerWidth > 1000 && nav.classList.contains('is-open')) setMenu(false); });
   }
 
   /* Липкая кнопка: не показываем, пока виден первый экран (там своя кнопка) или подвал */
@@ -557,4 +566,34 @@
     var gdUpd = function () { var max = gdGrid.scrollWidth - gdGrid.clientWidth; gdBtns[0].disabled = gdGrid.scrollLeft < 4; gdBtns[1].disabled = gdGrid.scrollLeft > max - 4; };
     gdGrid.addEventListener('scroll', gdUpd, { passive: true }); window.addEventListener('resize', gdUpd); gdUpd();
   }
+  /* шапка: выпадающий список «Тарифы» */
+  var ddBtn = $('.nav__ddb'), dd = ddBtn && ddBtn.parentElement;
+  if (ddBtn) {
+    var ddSet = function (on) { dd.classList.toggle('is-open', on); ddBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+    ddBtn.addEventListener('click', function (e) { e.stopPropagation(); ddSet(!dd.classList.contains('is-open')); });
+    document.addEventListener('click', function (e) { if (!dd.contains(e.target)) ddSet(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ddSet(false); });
+  }
+  /* меню «Тарифы»: прокрутить к блоку тарифов и показать карточку выбранного срока */
+  var goTarif = function (id, instant) {
+    var card = id && document.getElementById(id), track = card && card.parentElement, sec = $('#kupit');
+    if (!card || !sec || id.indexOf('tarif-') !== 0) return false;
+    track.scrollLeft = Math.max(0, card.offsetLeft - track.offsetLeft - (track.clientWidth - card.offsetWidth) / 2);
+    var aim = track.scrollWidth > track.clientWidth + 4 ? sec : card; /* на телефоне карточки столбиком — к самой карточке */
+    window.scrollTo({ top: aim.getBoundingClientRect().top + window.pageYOffset - (aim === card ? 76 : 88), behavior: instant ? 'auto' : 'smooth' });
+    card.classList.remove('is-flash'); void card.offsetWidth; card.classList.add('is-flash');
+    return true;
+  };
+  $$('.nav__ti').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      var id = a.hash.slice(1);
+      if (document.getElementById(id) && goTarif(id)) {
+        e.preventDefault(); history.replaceState(null, '', '#' + id);
+        if (window.pmSetMenu) window.pmSetMenu(false);
+        if (dd) { dd.classList.remove('is-open'); ddBtn.setAttribute('aria-expanded', 'false'); }
+        if (document.activeElement) document.activeElement.blur();
+      }
+    });
+  });
+  if (location.hash.indexOf('#tarif-') === 0) setTimeout(function () { goTarif(location.hash.slice(1), true); }, 150);
 })();
