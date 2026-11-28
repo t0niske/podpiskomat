@@ -519,4 +519,14 @@
     var start = keys.indexOf(new URLSearchParams(location.search).get('slide'));
     show(start > 0 ? start : 0);
   }
+
+  /* Тарифы: стрелки листают слайдер на две карточки */
+  var pl = $('.pl');
+  if (pl) {
+    var plTrack = $('.pl__track', pl), plArrows = $$('.pl__arr', pl);
+    var plStep = function () { var c = $('.pl__card', plTrack); return c ? c.getBoundingClientRect().width + 20 : 300; };
+    plArrows.forEach(function (b) { b.addEventListener('click', function () { plTrack.scrollBy({ left: plStep() * 2 * Number(b.getAttribute('data-pl')) }); }); });
+    var plUpd = function () { var max = plTrack.scrollWidth - plTrack.clientWidth; plArrows[0].disabled = plTrack.scrollLeft < 4; plArrows[1].disabled = plTrack.scrollLeft > max - 4; };
+    plTrack.addEventListener('scroll', plUpd, { passive: true }); window.addEventListener('resize', plUpd); plUpd();
+  }
 })();
