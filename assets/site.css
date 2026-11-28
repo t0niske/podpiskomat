@@ -1011,3 +1011,41 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
 /* Иконка преимущества без плашки: градиентный контур */
 .tr__ico { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; display: block; }
 .tr__ico img, .tr__ico svg { width: 32px; height: 32px; }
+
+/* ── «Промокод или ссылка-приглашение»: переключатель по стране и одна карточка ── */
+.cv { max-width: var(--home-w); margin: 0 auto; padding: 72px var(--home-pad) 56px; }
+.cv__h2, .cv__sub { text-align: left; margin-left: 0; }
+.cv__tabs { display: inline-flex; gap: 4px; margin-top: 32px; padding: 6px; border-radius: 999px; background: var(--white); box-shadow: 0 6px 20px rgba(11,27,63,.06); }
+.cv__tab { padding: 12px 22px; border: 0; border-radius: 999px; background: none; color: var(--muted); font: 700 16px/1 var(--f-hero); cursor: pointer; transition: color .2s var(--ease); }
+.cv__tab:hover { color: var(--ink); }
+.cv__tab[aria-selected="true"] { background: var(--plus-grad); color: #fff; }
+.cv__tab:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.cv__pane { margin-top: 20px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); border-radius: 32px; overflow: hidden; background: var(--white); box-shadow: 0 18px 44px rgba(131,65,239,.12); }
+.cv__pane[hidden] { display: none; }
+.cv__l { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 36px;
+  background: radial-gradient(80% 90% at 0% 100%, rgba(235,70,159,.16), transparent 70%), radial-gradient(70% 80% at 100% 0%, rgba(131,65,239,.14), transparent 70%), #FBF8FF; }
+.cv__t { margin: 0; font: 800 34px/1.05 var(--f-hero); letter-spacing: -.01em; color: var(--ink); }
+.cv__price { margin: 0; font: 800 26px/1 var(--f-hero); color: var(--ink); white-space: nowrap; }
+.cv__price span { font-weight: 600; font-size: 17px; color: var(--muted); }
+.cv__d { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.5; }
+.cv__btn { margin-top: auto; padding: 16px 28px; font-family: var(--f-hero); }
+.cv__btn--ghost { background: rgba(11,27,63,.07); color: var(--ink); }
+.cv__btn--ghost:hover { background: rgba(11,27,63,.13); color: var(--ink); }
+.cv__dl { margin: 0; padding: 20px 36px; }
+.cv__dl > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; padding: 16px 0; border-top: 1px solid #EBEEF5; }
+.cv__dl > div:first-child { border-top: 0; }
+.cv__dl dt { color: var(--muted); font-size: 15px; }
+.cv__dl dd { margin: 0; font: 600 16px/1.4 var(--f-hero); color: var(--ink); }
+.cv__no { color: #0A8F5C; }
+@media (max-width: 760px) {
+  .cv { padding: 48px 16px 32px; }
+  .cv__tabs { display: flex; margin-top: 24px; }
+  .cv__tab { flex: 1; padding: 12px 6px; font-size: 14px; }
+  .cv__pane { grid-template-columns: 1fr; border-radius: 26px; margin-top: 14px; }
+  .cv__l { padding: 24px 20px; }
+  .cv__t { font-size: 28px; } .cv__price { font-size: 22px; }
+  .cv__btn { align-self: stretch; }
+  .cv__dl { padding: 4px 20px 12px; }
+  .cv__dl > div { grid-template-columns: 1fr; gap: 2px; padding: 12px 0; }
+  .cv__dl dt { font-size: 14px; }
+}

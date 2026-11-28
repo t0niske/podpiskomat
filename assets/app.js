@@ -537,4 +537,16 @@
       c.style.setProperty('--my', (e.clientY - r.top) + 'px');
     });
   });
+  /* «Промокод или ссылка»: переключатель по стране */
+  var cvTabs = $$('.cv__tab');
+  cvTabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      cvTabs.forEach(function (t) {
+        var on = t === tab;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        var p = document.getElementById(t.getAttribute('aria-controls'));
+        if (p) p.hidden = !on;
+      });
+    });
+  });
 })();
