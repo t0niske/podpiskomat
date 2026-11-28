@@ -1127,3 +1127,4 @@ h1, h2, h3 { --f-hero: var(--f-text); --f-head: var(--f-text); }
   .hx__h { font-size: 2rem; }
   .hx__l1 { padding-left: 0; }
 }
+@media (min-width: 761px) { .pl__sub { max-width: 860px; } }
