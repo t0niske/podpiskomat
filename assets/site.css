@@ -902,7 +902,7 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
   background: radial-gradient(circle 260px at var(--mx) var(--my), rgba(235,70,159,.5), rgba(131,65,239,.22) 45%, transparent 72%); }
 .wn__card:hover::after, .wn__card:focus-visible::after { opacity: 1; }
 .wn__card:hover, .wn__card:focus-visible { border-color: rgba(255,255,255,.18); color: #fff; }
-.wn__ico { position: absolute; z-index: -1; top: -18%; left: -16%; width: 92%; height: auto; mix-blend-mode: screen; pointer-events: none; transition: transform .5s var(--ease); }
+.wn__ico { position: absolute; z-index: -1; top: -7%; left: -9%; width: 92%; height: auto; mix-blend-mode: screen; pointer-events: none; transition: transform .5s var(--ease); }
 .wn__card:hover .wn__ico { transform: translate(4px, 4px) scale(1.04); }
 .wn__txt { display: flex; flex-direction: column; gap: 8px; }
 .wn__t { margin: 0; font: 700 23px/1.15 var(--f-hero); color: #fff; }
@@ -952,3 +952,7 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
 @media (max-width: 760px) { .lead, .pl__sub, .st__sub, .wn__sub { font-size: 17px; } }
 .st__btn { padding: 16px 10px; font: 700 16px/1.2 var(--f-hero); }
 .st__more .nw { white-space: nowrap; }
+
+/* Подзаголовок первого экрана 22 px, подзаголовки блоков 20 px (десктоп) */
+@media (min-width: 961px) { .hs__lead { font-size: 22px; max-width: 27em; } }
+@media (min-width: 761px) { .lead, .pl__sub, .st__sub, .wn__sub { font-size: 20px; } }
