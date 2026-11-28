@@ -529,4 +529,12 @@
     var plUpd = function () { var max = plTrack.scrollWidth - plTrack.clientWidth; plArrows[0].disabled = plTrack.scrollLeft < 4; plArrows[1].disabled = plTrack.scrollLeft > max - 4; };
     plTrack.addEventListener('scroll', plUpd, { passive: true }); window.addEventListener('resize', plUpd); plUpd();
   }
+  /* «Для чего вам Плюс»: подсветка идёт за курсором */
+  $$('.wn__card').forEach(function (c) {
+    c.addEventListener('pointermove', function (e) {
+      var r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      c.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    });
+  });
 })();

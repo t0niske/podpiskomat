@@ -19,7 +19,7 @@ a { color: var(--blue); text-underline-offset: 3px; transition: color .15s var(-
 a:hover { color: var(--ink); }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; border-radius: 6px; }
 p { margin: 0; }
-h1, h2, h3 { margin: 0; hyphens: auto; overflow-wrap: break-word; }
+h1, h2, h3 { margin: 0; hyphens: manual; overflow-wrap: break-word; }
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: absolute; left: 16px; top: -60px; z-index: 50; background: var(--sun); color: var(--ink); padding: 12px 16px; border-radius: 12px; font-weight: 700; }
 .skip:focus { top: 12px; }
@@ -470,7 +470,7 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
 @media (max-width: 400px) { .hs__caps { font-size: 15px; } .hs__nav { grid-template-columns: 44px 1fr 44px; gap: 8px; } .hs__arr { width: 44px; height: 44px; } .hs__ring { width: 52px; height: 52px; } }
 
 /* ── Главная, второй заход: шапка на градиенте, слайдер на всю ширину, Montserrat ── */
-:root { --f-hero: 'Inter Tight', 'Manrope', system-ui, sans-serif; }
+:root { --f-hero: 'Inter Tight', 'Manrope', system-ui, sans-serif; --home-w: 1320px; --home-pad: clamp(24px, 5.5vw, 88px); }
 .logo span { font-family: var(--f-hero); font-weight: 800; letter-spacing: -.01em; }
 .menu-ico { display: none; fill: currentColor; }
 .home .hdr { position: absolute; left: 0; right: 0; top: 0; padding-top: 16px; }
@@ -772,8 +772,8 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
 
 /* ── Тринадцатый заход (десктоп): поля уже, иконки вокруг веера вразброс ── */
 @media (min-width: 961px) {
-  .home .hdr__bar { max-width: 1360px; }
-  .home .hs__in { max-width: 1360px; padding-left: 40px; padding-right: 40px; }
+  .home .hdr__bar { max-width: calc(var(--home-w) - 2 * var(--home-pad) + 24px); }
+  .home .hs__in { max-width: var(--home-w); padding-left: var(--home-pad); padding-right: var(--home-pad); }
   .hs__nav { right: 40px; width: calc(50% - 52px); }
 }
 @media (min-width: 1200px) {
@@ -799,7 +799,7 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
 .hs__tile--img img, .hs__tile.hs__tile--img img { width: 100% !important; height: 100% !important; border-radius: 0 !important; }
 
 /* ── Тарифы: светлые карточки с объёмной цифрой; слайдер на десктопе, список на телефоне ── */
-.pl { max-width: 1360px; margin: 0 auto; padding: 56px 40px 24px; }
+.pl { max-width: var(--home-w); margin: 0 auto; padding: 56px var(--home-pad) 24px; }
 .pl__top { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-bottom: 24px; }
 .pl__h2 { font: 800 clamp(2rem, 3.2vw, 3rem)/1.05 var(--f-hero); letter-spacing: -.02em; margin: 0; color: var(--ink); }
 .pl__sub { color: var(--muted); margin: 18px 0 0; font-size: 18px; line-height: 1.45; max-width: 62ch; }
@@ -809,8 +809,7 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
 .pl__arr:disabled { opacity: .35; cursor: default; }
 .pl__arr:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .pl__rail { position: relative; }
-.pl__rail::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; width: 100px; background: linear-gradient(90deg, rgba(245,247,251,0), var(--bg)); pointer-events: none; }
-.pl__track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 20px) / 3.6); gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 12px 4px 18px; scrollbar-width: none; }
+.pl__track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 3 * 20px) / 3.25); gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding: 12px 4px 18px; scrollbar-width: none; }
 .pl__track::-webkit-scrollbar { display: none; }
 .pl__card { scroll-snap-align: start; background: var(--white); border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 30px rgba(11,27,63,.06); border: 2px solid transparent; }
 .pl__card.is-hit { border-color: #8341EF; box-shadow: 0 18px 44px rgba(131,65,239,.22); }
@@ -837,12 +836,12 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
 @media (max-width: 760px) {
   .pl { padding: 36px 16px 8px; }
   .pl__sub { font-size: 16px; }
-  .pl__nav, .pl__rail::after { display: none; }
+  .pl__nav { display: none; }
   .pl__track { grid-auto-flow: row; grid-template-columns: 1fr; grid-auto-columns: auto; overflow: visible; scroll-snap-type: none; gap: 14px; padding: 4px 0 8px; }
 }
 
 /* ── «Как купить и подключить»: карточки-шаги с объёмной иконкой ── */
-.st, .tr { max-width: 1360px; margin: 0 auto; padding: 56px 40px; }
+.st, .tr { max-width: var(--home-w); margin: 0 auto; padding: 56px var(--home-pad); }
 .st__h2 { font: 800 clamp(2rem, 3.2vw, 3rem)/1.05 var(--f-hero); letter-spacing: -.02em; margin: 0; color: var(--ink); text-align: center; }
 .st__sub { color: var(--muted); margin: 18px auto 0; font-size: 18px; line-height: 1.45; max-width: 60ch; text-align: center; }
 .st__list { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
@@ -880,3 +879,76 @@ dialog::backdrop { background: rgba(11,27,63,.55); }
 /* шаги: заголовок и подзаголовок слева */
 .st .st__h2, .st .st__sub { text-align: left; margin-left: 0; }
 .st__more { text-align: left; }
+
+/* ── «Для чего вам Плюс»: тёмная панель, карточки веером, подсветка за курсором ── */
+.wn { position: relative; overflow: hidden; margin: 32px 0 0; padding: 88px 0 104px; color: #fff;
+  background: radial-gradient(45% 70% at 100% 100%, rgba(235,70,159,.22), transparent 70%), radial-gradient(35% 60% at 0% 0%, rgba(131,65,239,.2), transparent 70%), #0E0D14; }
+.wn__in { position: relative; max-width: var(--home-w); margin: 0 auto; padding: 0 var(--home-pad); }
+.wn__h2 { margin: 0; font: 800 clamp(2rem, 3.2vw, 3rem)/1.05 var(--f-hero); letter-spacing: -.02em; color: #fff; }
+.wn__sub { margin: 16px 0 0; max-width: 64ch; font-size: 17px; line-height: 1.45; color: rgba(255,255,255,.66); }
+.wn__list { list-style: none; margin: 48px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+.wn__list li { display: flex; transition: transform .45s var(--ease); }
+.wn__list li:nth-child(1) { transform: translateY(28px) rotate(-6deg); }
+.wn__list li:nth-child(2) { transform: translateY(6px) rotate(-2deg); }
+.wn__list li:nth-child(3) { transform: translateY(6px) rotate(2deg); }
+.wn__list li:nth-child(4) { transform: translateY(28px) rotate(6deg); }
+.wn__list li:hover, .wn__list li:focus-within { transform: translateY(-6px) rotate(0); z-index: 2; }
+.wn__card { --mx: 50%; --my: 75%; position: relative; isolation: isolate; overflow: hidden; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; min-height: 400px; padding: 24px 24px 26px; border-radius: 30px; text-decoration: none; color: #fff;
+  background: linear-gradient(180deg, #2A2833 0%, #17161D 60%); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 24px 50px rgba(0,0,0,.35); }
+.wn__card::before { content: ""; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+  background: repeating-radial-gradient(circle at 78% 18%, rgba(255,255,255,.055) 0 1px, transparent 1.5px 30px);
+  -webkit-mask-image: linear-gradient(180deg, #000 10%, transparent 75%); mask-image: linear-gradient(180deg, #000 10%, transparent 75%); }
+.wn__card::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .35s var(--ease);
+  background: radial-gradient(circle 260px at var(--mx) var(--my), rgba(235,70,159,.5), rgba(131,65,239,.22) 45%, transparent 72%); }
+.wn__card:hover::after, .wn__card:focus-visible::after { opacity: 1; }
+.wn__card:hover, .wn__card:focus-visible { border-color: rgba(255,255,255,.18); color: #fff; }
+.wn__ico { position: absolute; z-index: -1; top: -18%; left: -16%; width: 92%; height: auto; mix-blend-mode: screen; pointer-events: none; transition: transform .5s var(--ease); }
+.wn__card:hover .wn__ico { transform: translate(4px, 4px) scale(1.04); }
+.wn__txt { display: flex; flex-direction: column; gap: 8px; }
+.wn__t { margin: 0; font: 700 23px/1.15 var(--f-hero); color: #fff; }
+.wn__d { font-size: 15px; line-height: 1.45; color: rgba(255,255,255,.66); }
+@media (max-width: 1100px) {
+  .wn__list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 22px; }
+  .wn__list li:nth-child(odd) { transform: translateY(10px) rotate(-3.5deg); }
+  .wn__list li:nth-child(even) { transform: rotate(3.5deg); }
+  .wn__list li:hover, .wn__list li:focus-within { transform: translateY(-6px) rotate(0); }
+}
+@media (max-width: 760px) {
+  .wn { margin-top: 16px; padding: 48px 0 56px; }
+  .wn__in { padding: 0 16px; }
+  .wn__sub { font-size: 16px; }
+  .wn__list { display: flex; gap: 14px; margin: 8px -16px 0; padding: 28px 22px 34px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .wn__list::-webkit-scrollbar { display: none; }
+  .wn__list li { flex: 0 0 78%; scroll-snap-align: center; }
+  .wn__card { min-height: 360px; }
+  .wn__card::after { opacity: .55; }
+}
+@media (prefers-reduced-motion: reduce) { .wn__list li:nth-child(n), .wn__list li:hover { transform: none; } }
+
+/* Строка экономии всегда в одну строку */
+.pl__list .pl__save { white-space: nowrap; letter-spacing: -.01em; font-size: 14px; }
+@media (min-width: 761px) and (max-width: 1240px) { .pl__track { grid-auto-columns: calc((100% - 2 * 20px) / 2.3); } }
+
+/* Значок рассрочки Kaspi у цены */
+.pl__pay { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid #E7EBF3; padding-top: 14px; margin-top: auto; }
+.pl__pay .pl__price { border: 0; padding: 0; margin: 0; flex-wrap: wrap; row-gap: 4px; }
+.pl__pay .pl__pm { margin: 6px 0 0; }
+.pl__ins { flex: none; display: inline-flex; flex-direction: column; align-items: center; padding: 5px 9px 6px; border-radius: 10px; background: #F14635; color: #fff; line-height: 1; }
+.pl__ins b { font: 800 9.5px/1 var(--f-hero); letter-spacing: .06em; text-transform: uppercase; }
+.pl__ins i { margin-top: 3px; font: 800 17px/1 var(--f-hero); font-style: normal; letter-spacing: .02em; }
+@media (max-width: 760px) {
+  .pl__pay { gap: 8px; }
+  .pl__pay .pl__price { flex-wrap: nowrap; gap: 8px; }
+  .pl__now { font-size: 28px; }
+  .pl__old { font-size: 14px; }
+  .pl__ins { padding: 4px 7px 5px; border-radius: 9px; }
+  .pl__ins b { font-size: 8.5px; }
+  .pl__ins i { font-size: 15px; }
+}
+@media (max-width: 380px) { .pl__list { font-size: 14px; } }
+@media (max-width: 760px) { .pl__buy { margin-top: 10px; } }
+
+/* Подзаголовки блоков на телефоне 17 px; кнопки шагов как в тарифах; ссылка на инструкцию без одинокого слова */
+@media (max-width: 760px) { .lead, .pl__sub, .st__sub, .wn__sub { font-size: 17px; } }
+.st__btn { padding: 16px 10px; font: 700 16px/1.2 var(--f-hero); }
+.st__more .nw { white-space: nowrap; }
