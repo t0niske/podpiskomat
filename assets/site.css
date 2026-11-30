@@ -1510,3 +1510,10 @@ a.tp__sw-i:hover { color: #6D3BE0; }
   #drugie-sroki .pl__track { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 84%; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding: 4px 16px 12px; margin: 0 -16px; }
   #drugie-sroki .pl__card { scroll-snap-align: center; }
 }
+/* первый экран тарифа: полная карточка справа; текст и карточка по центру строки под крошками, отступы сверху и снизу равные */
+@media (min-width: 901px) {
+  .tph__in { padding-top: 88px; padding-bottom: 32px; row-gap: 0; align-items: stretch; }
+  .tph__in > .crumbs { grid-column: 1; grid-row: 1; align-self: start; }
+  .tph__text { grid-column: 1; grid-row: 2; align-self: center; }
+  .tph__stage { grid-column: 2; grid-row: 2; align-self: center; margin: 40px 0; }
+}
