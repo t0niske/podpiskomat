@@ -1517,3 +1517,20 @@ a.tp__sw-i:hover { color: #6D3BE0; }
   .tph__text { grid-column: 1; grid-row: 2; align-self: center; }
   .tph__stage { grid-column: 2; grid-row: 2; align-self: center; margin: 40px 0; }
 }
+/* первый экран тарифа на невысоких экранах ноутбуков: всё помещается в экран; карточка та же, но плотнее, с равным воздухом сверху и снизу */
+@media (min-width: 901px) and (max-height: 920px) {
+  .tph__in { padding-top: 84px; padding-bottom: 32px; }
+  .tph__stage { margin: 36px 0; }
+  .tph__stage .pl__card { padding: 18px 20px; gap: 8px; }
+  .tph__stage .pl__num { height: 124px; margin: -4px 0 -6px; }
+  .tph__stage .pl__unit { font-size: 22px; }
+  .tph__stage .pl__list { gap: 4px; font-size: 14px; }
+}
+@media (min-width: 901px) and (max-height: 720px) {
+  .tph__in { padding-top: 78px; }
+  .tph__stage { margin: 28px 0; }
+  .tph__stage .pl__num { height: 90px; }
+  .tph__stage .pl__card { padding: 16px 18px; gap: 6px; }
+  .tph__stage .pl__list { gap: 3px; font-size: 13.5px; }
+}
+@media (min-width: 901px) and (max-height: 720px) { .tph__stage .pl__num { height: 108px; margin: 0 0 2px; } }
