@@ -1587,3 +1587,29 @@ p, li, .st__sub, .pl__sub, .wn__sub, .nt__d, .tpf__d, .st__d { text-wrap: pretty
 @media (max-width: 760px) { .tph--hub .tph__h1 br { display: inline; } .tph--hub .tph__in { padding-bottom: 52px !important; } }
 .tph--hub .tph__in { padding-top: 80px !important; padding-bottom: 52px !important; row-gap: 12px; }
 .tph--hub .tph__text { padding-top: 12px !important; }
+/* ссылка «Все тарифы» внизу меню на самой странице тарифов: не белым по белому */
+.home .nav a.nav__all[aria-current], .nav a.nav__all[aria-current] { background: #F4F0FF; color: #6D3BE0; }
+
+/* «Какой срок выбрать» на странице «Тарифы»: горизонтальные карточки 2×2, иконка слева на сиреневой подложке, стрелка справа */
+.tpk__list { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.tpk__card { position: relative; height: 100%; display: grid; grid-template-columns: 132px minmax(0, 1fr) 44px; align-items: center; gap: 20px; padding: 20px 22px 20px 20px;
+  border: 2px solid transparent; border-radius: 28px; background: var(--white); box-shadow: 0 10px 30px rgba(11,27,63,.05); color: var(--ink); text-decoration: none; transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.tpk__card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px rgba(91,59,240,.14); color: var(--ink); }
+.tpk__card.is-hit { border-color: #8341EF; }
+.tpk__pic { display: grid; place-items: center; width: 132px; height: 132px; border-radius: 24px; background: radial-gradient(circle at 50% 40%, #FFFFFF 0%, #F3EEFF 55%, #E9E0FF 100%); }
+.tpk__pic img { width: 104px; height: 104px; object-fit: contain; mix-blend-mode: multiply; }
+.tpk__txt { display: flex; flex-direction: column; gap: 6px; }
+.tpk__term { align-self: flex-start; padding: 5px 10px; border-radius: 999px; background: #F1ECFF; color: #6D3BE0; font: 700 13px/1 var(--f-text); }
+.tpk__card.is-hit .tpk__term { background: var(--plus-grad); color: #fff; }
+.tpk__t { margin: 4px 0 0; font: 700 21px/1.2 var(--f-hero); }
+.tpk__d { color: var(--muted); font-size: 15px; line-height: 1.45; }
+.tpk__go { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #F1ECFF; color: #6D3BE0; transition: background .2s var(--ease), color .2s var(--ease); }
+.tpk__card:hover .tpk__go { background: var(--plus-grad); color: #fff; }
+@media (max-width: 1000px) { .tpk__list { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .tpk__list { gap: 12px; margin-top: 24px; }
+  .tpk__card { grid-template-columns: 84px minmax(0, 1fr); gap: 14px; padding: 14px; border-radius: 24px; }
+  .tpk__pic { width: 84px; height: 84px; border-radius: 18px; } .tpk__pic img { width: 68px; height: 68px; }
+  .tpk__go { display: none; }
+  .tpk__t { font-size: 18px; } .tpk__d { font-size: 14px; }
+}
