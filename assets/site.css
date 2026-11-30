@@ -1503,3 +1503,10 @@ a.tp__sw-i:hover { color: #6D3BE0; }
 .tpf__lead { max-width: 50ch; }
 /* срок в заголовке «Кому подходит срок» — градиент Плюса, как акцент в первом экране */
 .tpf__hl { background: linear-gradient(90deg, #FF5C4D 0%, #EB469F 45%, #8341EF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; white-space: nowrap; }
+
+
+/* «Другие сроки» на странице тарифа: на телефоне лента вбок, а не столбик из 5 карточек */
+@media (max-width: 760px) {
+  #drugie-sroki .pl__track { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 84%; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; padding: 4px 16px 12px; margin: 0 -16px; }
+  #drugie-sroki .pl__card { scroll-snap-align: center; }
+}
