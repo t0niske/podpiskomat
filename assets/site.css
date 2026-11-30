@@ -1534,3 +1534,25 @@ a.tp__sw-i:hover { color: #6D3BE0; }
   .tph__stage .pl__list { gap: 3px; font-size: 13.5px; }
 }
 @media (min-width: 901px) and (max-height: 720px) { .tph__stage .pl__num { height: 108px; margin: 0 0 2px; } }
+/* ноутбуки: первый экран и карточка на 40 px выше — цифра срока крупнее */
+@media (min-width: 901px) and (max-height: 920px) { .tph__stage .pl__num { height: 164px; } }
+@media (min-width: 901px) and (max-height: 720px) { .tph__stage .pl__num { height: 148px; } }
+/* текущий срок в меню «Тарифы» на странице тарифа: не белым по белому (стили шапки главной), а выделенным */
+.home .nav a.nav__ti[aria-current], .nav a.nav__ti[aria-current] { background: #F4F0FF; color: var(--ink); }
+.home .nav a.nav__ti[aria-current] b, .nav a.nav__ti[aria-current] b { color: #6D3BE0; }
+/* ноутбуки: карточка не сжатая — обычные отступы, шрифты и интервалы списка, как в полной версии; меньше только цифра срока */
+@media (min-width: 901px) and (max-height: 920px) {
+  .tph__stage .pl__card { padding: 22px; gap: 12px; }
+  .tph__stage .pl__unit { font-size: 26px; }
+  .tph__stage .pl__list { gap: 8px; font-size: 15px; }
+  .tph__stage .pl__num { height: 170px; margin: 0 0 -4px; }
+  .tph__stage { margin: 32px 0; }
+}
+@media (min-width: 901px) and (max-height: 720px) {
+  .tph__stage .pl__card { padding: 22px; gap: 12px; }
+  .tph__stage .pl__list { gap: 8px; font-size: 15px; }
+  .tph__stage .pl__num { height: 150px; margin: 0 0 -4px; }
+  .tph__stage { margin: 28px 0; }
+}
+/* карточка первого экрана: больше воздуха между ценой и кнопкой «Купить» */
+.tph__stage .pl__buy { margin-top: 16px; }
