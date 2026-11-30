@@ -1556,3 +1556,9 @@ a.tp__sw-i:hover { color: #6D3BE0; }
 }
 /* карточка первого экрана: больше воздуха между ценой и кнопкой «Купить» */
 .tph__stage .pl__buy { margin-top: 16px; }
+/* по всему сайту: заголовки делятся на строки ровно, без одинокого слова; в абзацах на последней строке не остаётся одно слово */
+h1, h2, h3, .cta__h2, .st__h2, .pl__h2, .wn__h2, .tpf__h2, .tpf__t, .nt__bt, .nt__t, .st__t { text-wrap: balance; }
+p, li, .st__sub, .pl__sub, .wn__sub, .nt__d, .tpf__d, .st__d { text-wrap: pretty; }
+/* плашка со скидкой на карточках тарифов: зелёная, в цвет строки «Экономия» (хит остаётся градиентным) */
+.pl__tag { background: #E3F6EC; color: #0A8F5C; }
+.pl__tag--hit { background: var(--plus-grad); color: var(--white); }
