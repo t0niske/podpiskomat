@@ -1562,3 +1562,28 @@ p, li, .st__sub, .pl__sub, .wn__sub, .nt__d, .tpf__d, .st__d { text-wrap: pretty
 /* плашка со скидкой на карточках тарифов: зелёная, в цвет строки «Экономия» (хит остаётся градиентным) */
 .pl__tag { background: #E3F6EC; color: #0A8F5C; }
 .pl__tag--hit { background: var(--plus-grad); color: var(--white); }
+
+/* ── Страница «Тарифы»: сетка всех сроков, сравнение, подсказка по выбору ── */
+.pl--grid .pl__nav, .pl--grid .pl__rail::after { display: none; }
+.pl--grid .pl__track { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; scroll-snap-type: none; }
+@media (max-width: 1100px) { .pl--grid .pl__track { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .pl--grid .pl__track { grid-template-columns: minmax(0, 1fr); } }
+.tp__tbl th a { color: var(--ink); text-decoration: none; border-bottom: 1px solid #D7D0EE; }
+.tp__tbl th a:hover { color: #6D3BE0; }
+.tp__tbl tr.is-hit th, .tp__tbl tr.is-hit td { background: #FAF6FF; }
+.thub__hit { margin-left: 6px; padding: 3px 8px; border-radius: 999px; background: var(--plus-grad); color: #fff; font: 700 11px/1 var(--f-text); vertical-align: 2px; }
+.thub__pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
+@media (max-width: 760px) { .thub__pick { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 24px; } .tp__tbl table { min-width: 560px; } }
+@media (max-width: 760px) { .tph__h1--hub { font-size: clamp(1.9rem, 8.6vw, 2.4rem); } }
+
+/* страница «Тарифы»: компактный первый экран без карточки, чтобы тарифы были видны сразу */
+.tph--hub .tph__in { grid-template-columns: minmax(0, 1fr); padding-bottom: 64px !important; }
+.tph--hub .tph__text { padding: 20px 0 0 !important; max-width: 860px; gap: 16px; }
+.tph--hub .tph__h1 br { display: none; }
+.tph--hub .tph__h1 .hs__price { display: inline; }
+.tph--hub .tph__lead { max-width: 70ch; }
+.tph--hub + .pl--grid { padding-top: 8px; }
+.tph--hub + .pl--grid .pl__top { display: none; }
+@media (max-width: 760px) { .tph--hub .tph__h1 br { display: inline; } .tph--hub .tph__in { padding-bottom: 52px !important; } }
+.tph--hub .tph__in { padding-top: 80px !important; padding-bottom: 52px !important; row-gap: 12px; }
+.tph--hub .tph__text { padding-top: 12px !important; }
