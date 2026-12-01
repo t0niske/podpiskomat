@@ -412,39 +412,119 @@
 
   /* Открытка к подарку: рисуем на canvas и даём скачать PNG */
   $$('[data-gift]').forEach(function (box) {
-    var c = $('canvas', box), ctx = c.getContext('2d');
-    var themes = { blue: ['#1844D8', '#FFFFFF', '#FFD23F'], sun: ['#FFD23F', '#0B1B3F', '#1844D8'], ink: ['#0B1B3F', '#FFFFFF', '#3ABEFF'], green: ['#00A878', '#0B1B3F', '#FFFFFF'] };
-    var theme = 'blue';
-    var wrap = function (text, x, y, max, lh) {
-      var words = text.split(/\s+/), line = '', lines = 0;
-      for (var n = 0; n < words.length && lines < 4; n++) {
-        var test = line ? line + ' ' + words[n] : words[n];
-        if (ctx.measureText(test).width > max && line) { ctx.fillText(line, x, y); line = words[n]; y += lh; lines++; }
-        else line = test;
-      }
-      if (lines < 4) ctx.fillText(line, x, y);
+    /* Открытка 1200×630: градиент в цветах сайта, свечение, искры, 3D-картинка справа, текст слева */
+    var c = $('canvas', box), ctx = c.getContext('2d'), W = 1200, H = 630;
+    /* фон-градиент (2 цвета), текст, приглушённый текст, акцент, плашка */
+    var themes = {
+      violet: ['#9B5CFF', '#4B2FD8', '#FFFFFF', 'rgba(255,255,255,.78)', '#FFD23F', 'rgba(255,255,255,.16)'],
+      pink: ['#FF6A8E', '#A743F5', '#FFFFFF', 'rgba(255,255,255,.82)', '#FFE27A', 'rgba(255,255,255,.18)'],
+      night: ['#3A2378', '#0E0A22', '#FFFFFF', 'rgba(255,255,255,.72)', '#FF6FB5', 'rgba(255,255,255,.1)'],
+      sun: ['#FFEBA0', '#FFC94A', '#1B1640', 'rgba(27,22,64,.72)', '#8341EF', 'rgba(27,22,64,.08)']
     };
+    var occs = {
+      bday: { head: function (n) { return n ? 'С днём рождения, ' + n + '!' : 'С днём рождения!'; }, msg: 'Пусть этот год будет полон любимой музыки, хороших фильмов и книг', theme: 'pink' },
+      ny: { head: function (n) { return n ? 'С Новым годом, ' + n + '!' : 'С Новым годом!'; }, msg: 'Пусть новый год звучит любимой музыкой, а вечера будут с хорошим кино', theme: 'night' },
+      other: { head: function (n) { return n ? 'Для ' + n : 'Подарок для тебя'; }, msg: 'Музыка, кино и книги — пусть будет больше хороших моментов', theme: 'violet' }
+    };
+    var theme = 'pink', pic = 'gift', occ = 'bday', imgs = {};
+    var logo = new Image(); logo.onload = function () { draw(); }; logo.src = box.getAttribute('data-logo');
+    $$('[data-pic]', box).forEach(function (b) {
+      var im = new Image(); im.onload = function () { draw(); }; im.src = b.getAttribute('data-src'); imgs[b.getAttribute('data-pic')] = im;
+    });
+    var lines = function (text, max) {
+      var words = text.split(/\s+/), out = [], line = '';
+      words.forEach(function (w) { var t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; });
+      if (line) out.push(line);
+      return out;
+    };
+    var star = function (x, y, r) {
+      ctx.beginPath(); ctx.moveTo(x, y - r);
+      ctx.quadraticCurveTo(x, y, x + r, y); ctx.quadraticCurveTo(x, y, x, y + r);
+      ctx.quadraticCurveTo(x, y, x - r, y); ctx.quadraticCurveTo(x, y, x, y - r); ctx.fill();
+    };
+    var glow = function (x, y, r, col) {
+      var g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    };
+    var F = "'Inter Tight', Manrope, sans-serif";
     var draw = function () {
       var t = themes[theme], to = $('[name=to]', box).value.trim(), msg = $('[name=msg]', box).value.trim(), term = $('[name=term]', box).value;
-      ctx.fillStyle = t[0]; ctx.fillRect(0, 0, 1200, 630);
-      ctx.fillStyle = t[2]; ctx.globalAlpha = .18;
-      for (var a = 0; a < 360; a += 20) { ctx.beginPath(); ctx.moveTo(1020, 315); ctx.arc(1020, 315, 900, a * Math.PI / 180, (a + 8) * Math.PI / 180); ctx.fill(); }
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = t[2]; ctx.beginPath(); ctx.roundRect(840, 200, 300, 230, 28); ctx.fill();
-      ctx.strokeStyle = t[0]; ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(925, 320); ctx.lineTo(975, 365); ctx.lineTo(1060, 270); ctx.stroke();
-      ctx.fillStyle = t[1];
-      ctx.font = '800 30px Manrope, sans-serif'; ctx.fillText('подпискомат', 72, 92);
-      ctx.font = '800 60px Unbounded, Manrope, sans-serif'; ctx.fillText(to ? 'Для ' + to : 'Подарок для тебя', 72, 210);
-      ctx.font = '700 34px Manrope, sans-serif'; ctx.fillText('Яндекс Плюс на ' + term, 72, 280);
-      ctx.font = '500 30px Manrope, sans-serif'; wrap(msg || 'Музыка, кино и книги — пусть будет больше хороших моментов.', 72, 360, 700, 44);
-      ctx.font = '600 22px Manrope, sans-serif'; ctx.fillText('Активировать: plus.yandex.kz/gift', 72, 580);
+      var code = ($('[name=code]', box) || { value: '' }).value.trim().toUpperCase();
+      ctx.clearRect(0, 0, W, H);
+      var g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, t[0]); g.addColorStop(1, t[1]);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      glow(930, 300, 380, theme === 'sun' ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.28)');
+      glow(80, 620, 300, theme === 'sun' ? 'rgba(255,140,90,.25)' : 'rgba(255,92,180,.35)');
+      /* тонкие кольца за картинкой */
+      ctx.strokeStyle = theme === 'sun' ? 'rgba(27,22,64,.12)' : 'rgba(255,255,255,.18)'; ctx.lineWidth = 2;
+      ctx.setLineDash([4, 10]); ctx.beginPath(); ctx.ellipse(930, 330, 300, 250, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]); ctx.beginPath(); ctx.ellipse(930, 330, 220, 180, 0, 0, Math.PI * 2); ctx.stroke();
+      /* украшения повода */
+      if (occ === 'bday') {
+        var cf = ['#FFD23F', '#FF6FB5', '#7CE0FF', '#FFFFFF', '#9BFFB0'], pts = [[620, 70, .4], [560, 210, 1.1], [1150, 140, .8], [1060, 560, 2.2], [640, 470, .2], [1170, 380, 1.6], [760, 590, 2.6], [600, 330, 1.9], [1110, 40, .9], [700, 40, 2.4]];
+        pts.forEach(function (p, i) { ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(p[2]); ctx.fillStyle = cf[i % cf.length]; ctx.globalAlpha = theme === 'sun' && cf[i % cf.length] === '#FFFFFF' ? .0 : .9; ctx.beginPath(); ctx.roundRect(-10, -4, 20, 8, 4); ctx.fill(); ctx.restore(); });
+        [[585, 560, 9, '#FFD23F'], [1175, 470, 7, '#FF6FB5'], [660, 160, 6, '#7CE0FF']].forEach(function (d) { ctx.fillStyle = d[3]; ctx.beginPath(); ctx.arc(d[0], d[1], d[2], 0, Math.PI * 2); ctx.fill(); });
+      } else if (occ === 'ny') {
+        var flake = function (x, y, r, a) {
+          ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; ctx.strokeStyle = theme === 'sun' ? '#8341EF' : '#FFFFFF'; ctx.lineWidth = Math.max(2, r / 7); ctx.lineCap = 'round';
+          for (var k = 0; k < 6; k++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r); ctx.moveTo(0, -r * .55); ctx.lineTo(r * .25, -r * .8); ctx.moveTo(0, -r * .55); ctx.lineTo(-r * .25, -r * .8); ctx.stroke(); }
+          ctx.restore();
+        };
+        flake(615, 200, 26, .55); flake(1150, 160, 20, .7); flake(1080, 575, 28, .5); flake(650, 520, 16, .6); flake(1175, 400, 12, .6); flake(760, 50, 14, .5); flake(560, 70, 10, .45);
+        ctx.globalAlpha = 1;
+      }
+      /* искры */
+      ctx.fillStyle = t[4]; star(650, 110, 22); star(1150, 520, 16); star(1120, 90, 12);
+      ctx.fillStyle = theme === 'sun' ? 'rgba(27,22,64,.35)' : 'rgba(255,255,255,.7)'; star(700, 560, 12); star(1160, 260, 9);
+      /* картинка */
+      var im = imgs[pic];
+      if (im && im.complete && im.naturalWidth) {
+        ctx.save(); ctx.shadowColor = 'rgba(20,5,60,.35)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 24;
+        ctx.drawImage(im, 690, 60, 500, 500); ctx.restore();
+      }
+      /* текст */
+      ctx.fillStyle = t[2]; ctx.textBaseline = 'alphabetic';
+      if (logo.complete && logo.naturalWidth) ctx.drawImage(logo, 72, 62, 44, 44);
+      ctx.font = '800 30px ' + F; ctx.fillText('Яндекс Плюс', 128, 96);
+      ctx.font = '700 24px ' + F;
+      var chip = 'Подписка на ' + term, cw = ctx.measureText(chip).width + 44;
+      ctx.fillStyle = t[5]; ctx.beginPath(); ctx.roundRect(72, 136, cw, 48, 24); ctx.fill();
+      ctx.fillStyle = t[2]; ctx.fillText(chip, 94, 168);
+      ctx.font = '800 66px ' + F;
+      if (lines(occs[occ].head(to), 580).length > 2) ctx.font = '800 54px ' + F;
+      var head = lines(occs[occ].head(to), 580).slice(0, 2), y = 268;
+      head.forEach(function (l) { ctx.fillText(l, 72, y); y += 72; });
+      ctx.fillStyle = t[3]; ctx.font = '500 28px ' + F;
+      lines(msg || occs[occ].msg, 560).slice(0, code ? 2 : 4 - (head.length - 1)).forEach(function (l) { ctx.fillText(l, 72, y + 14); y += 40; });
+      if (code) {
+        /* билет с кодом: пунктирная рамка, подпись и сам код */
+        ctx.fillStyle = t[5]; ctx.beginPath(); ctx.roundRect(72, 446, 540, 84, 20); ctx.fill();
+        ctx.strokeStyle = theme === 'sun' ? 'rgba(27,22,64,.35)' : 'rgba(255,255,255,.55)'; ctx.lineWidth = 2; ctx.setLineDash([8, 7]);
+        ctx.beginPath(); ctx.roundRect(72, 446, 540, 84, 20); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = t[3]; ctx.font = '600 18px ' + F; ctx.fillText('Ваш код', 96, 478);
+        ctx.fillStyle = t[2]; ctx.font = '800 30px ui-monospace, Consolas, monospace';
+        var cs = code; while (ctx.measureText(cs).width > 490 && cs.length > 4) cs = cs.slice(0, -1);
+        ctx.fillText(cs, 96, 514);
+      }
+      ctx.font = '600 22px ' + F; ctx.fillStyle = t[3];
+      ctx.fillText('Активируйте код на plus.yandex.kz/gift', 72, 572);
     };
-    $$('[data-theme]', box).forEach(function (b) { b.addEventListener('click', function () { press(box, b); theme = b.getAttribute('data-theme'); draw(); }); });
+    $$('[data-theme]', box).forEach(function (b) { b.addEventListener('click', function () { press(b.parentElement, b); theme = b.getAttribute('data-theme'); draw(); }); });
+    $$('[data-pic]', box).forEach(function (b) { b.addEventListener('click', function () { press(b.parentElement, b); pic = b.getAttribute('data-pic'); draw(); }); });
+    var msgEl = $('[name=msg]', box);
+    $$('[data-occ]', box).forEach(function (b) {
+      b.addEventListener('click', function () {
+        press(b.parentElement, b); occ = b.getAttribute('data-occ');
+        msgEl.placeholder = occs[occ].msg; theme = occs[occ].theme;
+        var tb = $('[data-theme=' + theme + ']', box); if (tb) press(tb.parentElement, tb);
+        draw();
+      });
+    });
     $$('input, select, textarea', box).forEach(function (el) { el.addEventListener('input', draw); });
     $('[data-o=dl]', box).addEventListener('click', function () {
       var a = document.createElement('a'); a.download = 'otkrytka-yandex-plus.png'; a.href = c.toDataURL('image/png'); a.click();
     });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw); else draw();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
     draw();
   });
 
