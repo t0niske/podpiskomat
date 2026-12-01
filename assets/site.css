@@ -1952,3 +1952,27 @@ main > .tpf + section.st.st.st.st { padding-top: calc(var(--sec-gap) + 4px); }
 .gf__maker--order .gf__dzs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 760px) { .gf__maker--order .gf__dzs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .dlg__gift { margin: 0; padding: 10px 14px; border-radius: 14px; background: #F1ECFF; color: #4B2FD8; font-size: 14px; line-height: 1.4; }
+.oa__cards--one { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
+
+/* ── Квиз подарка ── */
+.gq { align-items: start; }
+.gq__form { gap: 18px; }
+.gq__dots { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.gq__dot { display: flex; flex-direction: column; gap: 6px; font: 600 12px/1.2 var(--f-hero); color: var(--muted); }
+.gq__dot::before { content: ""; height: 4px; border-radius: 4px; background: #EEEAF8; }
+.gq__dot span { display: none; }
+.gq__dot.is-on { color: #6D3BE0; } .gq__dot.is-on::before { background: var(--plus-grad); }
+.gq__step { display: flex; flex-direction: column; gap: 16px; }
+.gq__q { margin: 0; font: 800 22px/1.2 var(--f-hero); color: var(--ink); }
+.gq__occs { flex-direction: column; }
+.gq__big { width: 100%; padding: 16px 18px; border-radius: 18px; font-size: 16px; text-align: left; }
+.gq__terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.gq__term { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 14px; border: 2px solid #EEEAF8; border-radius: 16px; background: #FBFAFF; cursor: pointer; text-align: left; color: var(--ink); }
+.gq__term b { font: 800 16px/1.1 var(--f-hero); } .gq__term span { font: 700 15px/1.1 var(--f-hero); } .gq__term small { color: var(--muted); font-size: 12.5px; }
+.gq__term em { position: absolute; top: 10px; right: 10px; padding: 3px 7px; border-radius: 999px; background: var(--plus-grad); color: #fff; font: 700 10px/1 var(--f-text); font-style: normal; }
+.gq__term[aria-pressed="true"] { border-color: #8341EF; background: #F1ECFF; box-shadow: 0 6px 18px rgba(131,65,239,.18); }
+.gq__nav { display: flex; gap: 10px; margin-top: 4px; }
+.gq__nav .btn { flex: 1; text-align: center; }
+.gq__sum { margin: -6px 0 0; padding: 12px 14px; border-radius: 14px; background: #F1ECFF; color: #4B2FD8; font: 600 14px/1.4 var(--f-hero); }
+.gq .gf__prev { position: sticky; top: 96px; }
+@media (max-width: 900px) { .gq .gf__prev { position: static; order: -1; } }

@@ -99,6 +99,20 @@
   };
   $$('input[type=tel]').forEach(function (i) { i.addEventListener('input', function () { i.value = phoneMask(i.value); }); });
   var showErr = function (box, text) { box.textContent = text; box.hidden = !text; };
+  /* создать заказ и перейти на его страницу; ошибка — Error с понятным текстом */
+  window.pmCreateOrder = function (o, base) {
+    return fetch('/api/orders', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan: o.plan, phone: o.phone, gift: !!o.gift, consent: o.consent, src: sourceData() })
+    }).then(function (r) { return r.json().catch(function () { return { error: 'Заказы сейчас не принимаются. Напишите нам в поддержку — оформим вручную.' }; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok || !res.j.token) throw new Error(res.j.error || 'Не получилось создать заказ');
+        store.set('pm_phone', o.phone);
+        var list = store.get('pm_orders') || []; list.unshift(res.j.token); store.set('pm_orders', list.slice(0, 10));
+        if (o.gift && store.get('pm_gift_sel')) store.set('pm_gift_' + res.j.token, store.get('pm_gift_sel'));
+        location.href = base + 'zakaz/#' + res.j.token;
+      }, function (x) { throw new Error(x && x.message === 'Failed to fetch' ? 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.' : (x && x.message) || 'Ошибка'); });
+  };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-buy]');
     if (!b || !dlg || typeof dlg.showModal !== 'function') return;
@@ -125,24 +139,11 @@
       var err = $('.dlg__err', form), btn = $('button[type=submit]', form);
       var digits = form.phone.value.replace(/\D/g, '');
       if (digits.length !== 11) return showErr(err, 'Введите номер полностью: +7 и 10 цифр.');
-      if (!form.consent.checked) return showErr(err, 'Отметьте согласие с офертой.');
+      if (form.consent && !form.consent.checked) return showErr(err, 'Отметьте согласие с офертой.');
       showErr(err, '');
       btn.disabled = true; btn.textContent = 'Отправляем счёт…';
-      fetch('/api/orders', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ plan: planSel.value, phone: digits, gift: form.gift.checked, consent: true, src: sourceData() })
-      }).then(function (r) { return r.json().catch(function () { return { error: 'Заказы сейчас не принимаются. Напишите нам в поддержку — оформим вручную.' }; }).then(function (j) { return { ok: r.ok, j: j }; }); })
-        .then(function (res) {
-          if (!res.ok || !res.j.token) throw new Error(res.j.error || 'Не получилось создать заказ');
-          store.set('pm_phone', digits);
-          var list = store.get('pm_orders') || []; list.unshift(res.j.token); store.set('pm_orders', list.slice(0, 10));
-          if (form.gift.checked && store.get('pm_gift_sel')) store.set('pm_gift_' + res.j.token, store.get('pm_gift_sel'));
-          location.href = form.getAttribute('data-base') + 'zakaz/#' + res.j.token;
-        })
-        .catch(function (x) {
-          showErr(err, x.message === 'Failed to fetch' ? 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.' : x.message);
-          btn.disabled = false; btn.textContent = 'Получить счёт в Kaspi';
-        });
+      window.pmCreateOrder({ plan: planSel.value, phone: digits, gift: form.gift.checked, consent: form.consent ? form.consent.checked : undefined }, form.getAttribute('data-base'))
+        .catch(function (x) { showErr(err, x.message); btn.disabled = false; btn.textContent = 'Получить счёт в Kaspi'; });
     });
   }
 
@@ -583,6 +584,46 @@
     redraw();
   };
   $$('[data-gift]').forEach(window.pmGiftCard);
+  /* Квиз подарка в одном блоке: повод → дизайн и имя → срок → телефон и счёт в Kaspi. Открытка справа обновляется на каждом шаге */
+  $$('[data-gquiz]').forEach(function (qz) {
+    var steps = $$('.gq__step', qz), bar = $$('.gq__dot', qz), cur = 0, n = steps.length;
+    var termIn = $('[name=term]', qz), planIn = $('[name=plan]', qz), sumEl = $('[data-gq=sum]', qz);
+    var go = function (k) {
+      cur = Math.max(0, Math.min(n - 1, k));
+      steps.forEach(function (s, i) { s.hidden = i !== cur; });
+      bar.forEach(function (d, i) { d.classList.toggle('is-on', i <= cur); d.setAttribute('aria-current', i === cur ? 'step' : 'false'); });
+      if (sumEl) {
+        var t = $('.gq__term[aria-pressed="true"]', qz), o = $('[data-occ][aria-pressed="true"]', qz), to = ($('[name=to]', qz) || {}).value || '';
+        sumEl.textContent = (o ? o.textContent : '') + (to.trim() ? ', для ' + to.trim() : '') + (t ? ' · ' + t.getAttribute('data-title') + ' · ' + t.getAttribute('data-price') : '');
+      }
+      var f = steps[cur].querySelector('input:not([type=hidden]), button');
+      if (f && qz.getAttribute('data-started')) f.focus({ preventScroll: true });
+      qz.setAttribute('data-started', '1');
+    };
+    $$('[data-gq=next]', qz).forEach(function (b) { b.addEventListener('click', function () { go(cur + 1); }); });
+    $$('[data-gq=prev]', qz).forEach(function (b) { b.addEventListener('click', function () { go(cur - 1); }); });
+    /* выбор повода сразу ведёт к дизайну */
+    $$('[data-occ]', qz).forEach(function (b) { b.addEventListener('click', function () { setTimeout(function () { if (cur === 0) go(1); }, 120); }); });
+    $$('.gq__term', qz).forEach(function (b) {
+      b.addEventListener('click', function () {
+        press(b.parentElement, b);
+        planIn.value = b.getAttribute('data-plan'); termIn.value = b.getAttribute('data-term');
+        termIn.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
+    var phone = $('[name=qphone]', qz), err = $('.gq__err', qz), sub = $('[data-gq=pay]', qz);
+    var saved = store.get('pm_phone'); if (saved && phone && !phone.value) phone.value = phoneMask(saved);
+    if (phone) phone.addEventListener('input', function () { phone.value = phoneMask(phone.value); });
+    if (sub) sub.addEventListener('click', function () {
+      var digits = phone.value.replace(/\D/g, ''), cons = $('[name=qconsent]', qz);
+      if (digits.length !== 11) return showErr(err, 'Введите номер полностью: +7 и 10 цифр.');
+      if (cons && !cons.checked) return showErr(err, 'Отметьте согласие с офертой.');
+      showErr(err, ''); sub.disabled = true; sub.textContent = 'Отправляем счёт…';
+      window.pmCreateOrder({ plan: planIn.value, phone: digits, gift: true, consent: cons ? cons.checked : undefined }, qz.getAttribute('data-base'))
+        .catch(function (x) { showErr(err, x.message); sub.disabled = false; sub.textContent = 'Получить счёт в Kaspi'; });
+    });
+    go(0);
+  });
 
   /* Слайдер первого экрана: подпись, экран телефона и фон меняются вместе; автопрокрутка 5 с */
   var hs = $('.hs');
