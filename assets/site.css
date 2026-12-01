@@ -1775,3 +1775,22 @@ html.menu-open .totop { display: none; }
 .ab__p { margin: 18px 0 0; max-width: 56ch; font-size: 18px; line-height: 1.5; color: rgba(255,255,255,.78); }
 @media (max-width: 760px) { .ab__p { font-size: 16px; } }
 @media (max-width: 760px) { .ab__nums, .ab__btns { margin-top: 28px; } }
+
+/* ── Единый ритм между блоками: одинаковое расстояние от блока до блока ── */
+:root { --sec-gap: 44px; }
+@media (max-width: 760px) { :root { --sec-gap: 28px; } }
+main > section:not(.hs):not(.tph):not(.wn):not(.tpf) { padding-bottom: var(--sec-gap); }
+main > section:not(.hs):not(.tph):not(.wn):not(.tpf):not(.hs + section):not(.tph + section):not(.tpf + section) { padding-top: var(--sec-gap); }
+main > .tpf + section { padding-top: var(--sec-gap); }
+main > .wn { margin-top: var(--sec-gap); margin-bottom: var(--sec-gap); }
+/* поправки на содержимое, которое выступает за свои поля или не доходит до них (класс повторён ради веса селектора) */
+@media (min-width: 761px) {
+  main > section.pl.pl.pl.pl.pl { padding-bottom: calc(var(--sec-gap) - 18px); }
+  main > section.nt.nt.nt.nt.nt { padding-bottom: calc(var(--sec-gap) + 20px); }
+}
+@media (max-width: 760px) {
+  main > section.pl.pl.pl.pl.pl { padding-bottom: calc(var(--sec-gap) - 8px); }
+  main > section.tr.tr.tr.tr.tr { padding-bottom: calc(var(--sec-gap) - 24px); }
+}
+main > section.gd.gd.gd.gd.gd { padding-bottom: calc(var(--sec-gap) - 16px); }
+main > .tpf + section.st.st.st.st { padding-top: calc(var(--sec-gap) + 4px); }
