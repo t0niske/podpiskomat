@@ -1737,3 +1737,9 @@ html.menu-open .totop { display: none; }
 @media (max-width: 760px) { .acta { padding: 24px 16px 32px; } .acta__in { border-radius: 28px; } .acta__p { font-size: 17px; } .acta__btn { flex: 1 1 100%; text-align: center; justify-content: center; } }
 .acta__img { mix-blend-mode: screen; max-width: 380px; margin: -20px 0 -20px auto; }
 @media (max-width: 900px) { .acta__img { max-width: 240px; margin: 0 auto; } }
+/* шапка: кнопка покупки жёлтая, активный и наведённый пункт — сиреневый, как в списке тарифов */
+.hdr .btn--blue, .home .hdr.is-scrolled .btn--blue { background: var(--sun); color: var(--ink); }
+.hdr .btn--blue:hover, .home .hdr.is-scrolled .btn--blue:hover { background: var(--sun-2); color: var(--ink); }
+.nav > a:hover, .nav > a[aria-current], .nav__ddb:hover, .nav__dd.is-open .nav__ddb,
+.home .hdr.is-scrolled .nav > a:hover, .home .hdr.is-scrolled .nav > a[aria-current], .home .hdr.is-scrolled .nav__ddb:hover, .home .hdr.is-scrolled .nav__dd.is-open .nav__ddb { background: #F4F0FF !important; color: #6D3BE0 !important; }
+@media (max-width: 1000px) { .nav > a:hover, .nav > a[aria-current], .home .nav > a:hover, .home .nav > a[aria-current] { background: #F4F0FF !important; color: #6D3BE0 !important; } }
