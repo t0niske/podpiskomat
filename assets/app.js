@@ -110,6 +110,8 @@
       planSel.value = plan;
     }
     if (/подар/i.test(b.getAttribute('data-buy') || '')) form.gift.checked = true;
+    var gl = $('.dlg__gift', form), gs = store.get('pm_gift_sel'), on = /подар/i.test(b.getAttribute('data-buy') || '');
+    if (gl) { gl.hidden = !(on && gs); if (on && gs) gl.textContent = 'Открытка: ' + ({ bday: 'день рождения', ny: 'Новый год', other: 'другой повод' }[gs.occ] || '') + ', дизайн ' + ((gs.design | 0) + 1) + (gs.to ? ', для ' + gs.to : '') + '. Код впишется в неё после оплаты'; }
     var saved = store.get('pm_phone');
     if (saved && !form.phone.value) form.phone.value = phoneMask(saved);
     showErr($('.dlg__err', form), '');
@@ -134,6 +136,7 @@
           if (!res.ok || !res.j.token) throw new Error(res.j.error || 'Не получилось создать заказ');
           store.set('pm_phone', digits);
           var list = store.get('pm_orders') || []; list.unshift(res.j.token); store.set('pm_orders', list.slice(0, 10));
+          if (form.gift.checked && store.get('pm_gift_sel')) store.set('pm_gift_' + res.j.token, store.get('pm_gift_sel'));
           location.href = form.getAttribute('data-base') + 'zakaz/#' + res.j.token;
         })
         .catch(function (x) {
@@ -176,12 +179,12 @@
     var giftBlock = function (o) {
       if (!o.isGift || o.status !== 'delivered' || !o.promoCode) return '';
       var occ = '<button type="button" class="gf__occ" data-occ="bday" aria-pressed="true">День рождения</button><button type="button" class="gf__occ" data-occ="ny" aria-pressed="false">Новый год</button><button type="button" class="gf__occ" data-occ="other" aria-pressed="false">Другой повод</button>';
-      return '<div class="card order__main order__gift"><p class="h3">Открытка с кодом</p><p>Выберите повод и дизайн, при желании впишите имя и пожелание. Код уже на открытке — скачайте её и отправьте получателю.</p>' +
+      return '<div class="card order__main order__gift"><p class="h3">Открытка с кодом</p><p>Выберите повод и дизайн, при желании впишите имя получателя. Код уже на открытке — скачайте её и отправьте.</p>' +
         '<div class="gf__maker gf__maker--order" data-gift data-base="' + esc(base) + '" data-code="' + esc(o.promoCode) + '" data-term="' + esc(o.plan) + '">' +
         '<div class="gf__form"><div class="gf__f"><span>Повод</span><div class="gf__occs" role="group" aria-label="Повод">' + occ + '</div></div>' +
         '<div class="gf__f"><span>Дизайн</span><div class="gf__dzs" data-designs role="group" aria-label="Дизайн открытки"></div></div>' +
         '<label class="gf__f"><span>Кому <em>необязательно</em></span><input name="to" maxlength="24" placeholder="Например, Айгерим"></label>' +
-        '<label class="gf__f"><span>Пожелание <em>необязательно</em></span><textarea name="msg" rows="2" maxlength="140" placeholder="Пусть этот год будет полон любимой музыки, хороших фильмов и книг"></textarea></label></div>' +
+        '</div>' +
         '<div class="gf__prev"><canvas class="giftcard" width="1200" height="630" role="img" aria-label="Открытка с промокодом"></canvas>' +
         '<div class="gf__btns"><button type="button" class="btn btn--sun" data-o="png">Скачать картинку</button><button type="button" class="btn gf__ghost" data-o="pdf">Скачать PDF</button><button type="button" class="btn gf__ghost" data-o="share">Поделиться</button></div>' +
         '<p class="gf__note">Открытка собирается прямо в браузере. Отправьте её в WhatsApp, Telegram или распечатайте</p></div></div></div>';
@@ -465,6 +468,10 @@
     var c = $('canvas', box), ctx = c.getContext('2d'), W = 1200, H = 630, base = box.getAttribute('data-base') || '';
     var code = (box.getAttribute('data-code') || '').toUpperCase(), demo = !code;
     var occ = 'bday', design = 0, imgs = {}, F = "'Inter Tight', Manrope, sans-serif";
+    var selKey = demo ? 'pm_gift_sel' : 'pm_gift_' + location.hash.slice(1);
+    var sel = store.get(selKey) || (demo ? null : store.get('pm_gift_sel'));
+    if (sel && GIFT_OCCS[sel.occ]) { occ = sel.occ; design = Math.min(5, Math.max(0, sel.design | 0)); }
+    var remember = function () { store.set(selKey, { occ: occ, design: design, to: (($('[name=to]', box) || {}).value || '').trim() }); };
     var logo = new Image(); logo.onload = function () { redraw(); }; logo.src = base + 'assets/brand/yandex-plus.svg';
     Object.keys(GIFT_PICS).forEach(function (k) { var im = new Image(); im.onload = function () { redraw(); }; im.src = base + 'assets/img/' + GIFT_PICS[k]; imgs[k] = im; });
     var termOf = function () {
@@ -509,7 +516,7 @@
       if (logo.complete && logo.naturalWidth) cx.drawImage(logo, 72, 62, 44, 44);
       cx.font = '800 30px ' + F; cx.fillText('Яндекс Плюс', 128, 96);
       cx.font = '700 24px ' + F;
-      var chip = 'Подписка на ' + term, cw = cx.measureText(chip).width + 44;
+      var chip = term ? 'Подписка на ' + term : 'Подписка в подарок', cw = cx.measureText(chip).width + 44;
       cx.fillStyle = t[5]; cx.beginPath(); cx.roundRect(72, 136, cw, 48, 24); cx.fill();
       cx.fillStyle = t[2]; cx.fillText(chip, 94, 168);
       var headTxt = GIFT_OCCS[oc].head(to);
@@ -531,6 +538,8 @@
       cx.fillText(cs, 96, ty + 62);
       cx.font = '600 22px ' + F; cx.fillStyle = t[3]; cx.fillText('Активируйте код на plus.yandex.kz/gift', 72, 576);
     };
+    $$('[data-occ]', box).forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-occ') === occ ? 'true' : 'false'); });
+    if (sel && sel.to && $('[name=to]', box) && !$('[name=to]', box).value) $('[name=to]', box).value = sel.to;
     var thumbs = $('[data-designs]', box);
     var drawThumbs = function () {
       if (!thumbs) return;
@@ -538,7 +547,7 @@
         for (var i = 0; i < 6; i++) {
           var b = document.createElement('button'); b.type = 'button'; b.className = 'gf__dz'; b.setAttribute('aria-pressed', i === design ? 'true' : 'false'); b.setAttribute('aria-label', 'Дизайн ' + (i + 1));
           var tc = document.createElement('canvas'); tc.width = 240; tc.height = 126; b.appendChild(tc); thumbs.appendChild(b);
-          (function (n, btn) { btn.addEventListener('click', function () { press(thumbs, btn); design = n; paint(ctx, occ, design); }); })(i, b);
+          (function (n, btn) { btn.addEventListener('click', function () { press(thumbs, btn); design = n; paint(ctx, occ, design); remember(); }); })(i, b);
         }
       }
       var off = document.createElement('canvas'); off.width = W; off.height = H; var oc = off.getContext('2d');
@@ -550,11 +559,11 @@
         press(b.parentElement, b); occ = b.getAttribute('data-occ'); design = 0;
         var m = $('[name=msg]', box); if (m) m.placeholder = GIFT_OCCS[occ].msg;
         if (thumbs) $$('.gf__dz', thumbs).forEach(function (t, i) { t.setAttribute('aria-pressed', i === 0 ? 'true' : 'false'); });
-        redraw();
+        redraw(); remember();
       });
     });
     var tt = null;
-    $$('input, select, textarea', box).forEach(function (el) { el.addEventListener('input', function () { paint(ctx, occ, design); clearTimeout(tt); tt = setTimeout(drawThumbs, 400); }); });
+    $$('input, select, textarea', box).forEach(function (el) { el.addEventListener('input', function () { paint(ctx, occ, design); clearTimeout(tt); tt = setTimeout(function () { drawThumbs(); remember(); }, 400); }); });
     var file = function (ext) { return 'otkrytka-yandex-plus.' + ext; };
     var save = function (href, name) { var a = document.createElement('a'); a.download = name; a.href = href; document.body.appendChild(a); a.click(); a.remove(); };
     var png = $('[data-o=png]', box), pdf = $('[data-o=pdf]', box), share = $('[data-o=share]', box);

@@ -1951,3 +1951,4 @@ main > .tpf + section.st.st.st.st { padding-top: calc(var(--sec-gap) + 4px); }
 .gf__maker--order .gf__prev { order: -1; }
 .gf__maker--order .gf__dzs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 760px) { .gf__maker--order .gf__dzs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.dlg__gift { margin: 0; padding: 10px 14px; border-radius: 14px; background: #F1ECFF; color: #4B2FD8; font-size: 14px; line-height: 1.4; }

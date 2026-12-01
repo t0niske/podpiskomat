@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&amp;family=Rubik:wght@600&amp;family=Inter+Tight:wght@500;600;700;800&amp;family=Manrope:wght@400;600;700;800&amp;display=swap" onload="this.onload=null;this.rel='stylesheet'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@700;800&amp;family=Rubik:wght@600&amp;family=Inter+Tight:wght@500;600;700;800&amp;family=Manrope:wght@400;600;700;800&amp;display=swap"></noscript>
-<link rel="stylesheet" href="/podpiskomat/assets/site.css?v=169">
+<link rel="stylesheet" href="/podpiskomat/assets/site.css?v=171">
 
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Organization", "@id": "https://t0niske.github.io/podpiskomat/#org", "name": "Подпискомат", "url": "https://t0niske.github.io/podpiskomat/", "logo": "https://t0niske.github.io/podpiskomat/assets/favicon.svg", "description": "Независимый продавец кодов на подписку Яндекс Плюс в Казахстане"}, {"@type": "WebSite", "@id": "https://t0niske.github.io/podpiskomat/#site", "name": "Подпискомат", "url": "https://t0niske.github.io/podpiskomat/", "inLanguage": "ru"}, {"@type": "WebPage", "@id": "https://t0niske.github.io/podpiskomat/pomoshch/", "url": "https://t0niske.github.io/podpiskomat/pomoshch/", "name": "Помощь: активация, отключение и семья в Яндекс Плюсе", "description": "Инструкции по Яндекс Плюсу: как активировать промокод, отключить подписку, принять приглашение и добавить близких. По официальным справкам Яндекса.", "inLanguage": "ru-KZ", "dateModified": "2026-10-31", "isPartOf": {"@id": "https://t0niske.github.io/podpiskomat/#site"}, "author": {"@type": "Organization", "name": "Редакция Подпискомата", "@id": "https://t0niske.github.io/podpiskomat/#org"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Главная", "item": "https://t0niske.github.io/podpiskomat/"}, {"@type": "ListItem", "position": 2, "name": "Помощь", "item": "https://t0niske.github.io/podpiskomat/pomoshch/"}]}]}</script>
 </head>
@@ -54,14 +54,16 @@
 <button class="dlg__close" type="button" aria-label="Закрыть">×</button>
 <p id="order-t" class="h3">Оформление заказа</p>
 <label class="fld"><span>Что покупаем</span><select name="plan" required><option value="p3" data-kind="promo">Промокод на 3 месяца — 7 490 ₸</option><option value="p6" data-kind="promo">Промокод на 6 месяцев — 12 490 ₸</option><option value="p12" data-kind="promo">Промокод на 12 месяцев — 19 990 ₸</option><option value="p15" data-kind="promo">Промокод на 15 месяцев — 21 990 ₸</option><option value="p24" data-kind="promo">Промокод на 24 месяца — 34 990 ₸</option><option value="p36" data-kind="promo">Промокод на 36 месяцев — 49 990 ₸</option></select></label>
-<label class="fld"><span>Номер телефона в Kaspi</span><input type="tel" name="phone" inputmode="tel" autocomplete="tel" placeholder="+7 7__ ___ __ __" required></label>
+<label class="fld"><span>Номер телефона в Kaspi</span><input type="tel" name="phone" class="ym-disable-keys ym-hide-content" inputmode="tel" autocomplete="tel" placeholder="+7 7__ ___ __ __" required></label>
 <p class="small muted" data-d="hint">Пришлём счёт в приложение Kaspi на этот номер. Код появится на странице заказа через 1–2 минуты после оплаты.</p>
 <label class="chk"><input type="checkbox" name="gift"><span>Покупаю в подарок</span></label>
+<p class="dlg__gift" hidden></p>
 <label class="chk"><input type="checkbox" name="consent" required><span>Согласен с <a href="/podpiskomat/oferta/" target="_blank">офертой</a> и <a href="/podpiskomat/privacy/" target="_blank">политикой конфиденциальности</a></span></label>
 <p class="dlg__err" role="alert" hidden></p>
 <button class="btn btn--sun btn--wide" type="submit">Получить счёт в Kaspi</button>
 <p class="small muted">Гарантия замены кода — весь срок подписки.</p>
 </form></dialog>
-<script src="/podpiskomat/assets/app.js?v=169" defer></script>
+<script src="/podpiskomat/assets/app.js?v=171" defer></script>
+<script src="/podpiskomat/assets/track.js?v=171" defer></script>
 </body>
 </html>
