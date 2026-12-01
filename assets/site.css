@@ -1673,3 +1673,24 @@ p, li, .st__sub, .pl__sub, .wn__sub, .nt__d, .tpf__d, .st__d { text-wrap: pretty
 .tph--alice .tph__ghost--sm { padding: 22px 28px; font-size: 17px; }
 @media (max-width: 760px) { .tph--alice .tph__ghost--sm { padding: 20px 24px; } }
 .tph--alice .tph__cta .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 64px; padding-top: 0; padding-bottom: 0; }
+
+/* блок «Что даёт Плюс» на странице «Для Алисы»: панель «Работает и без Плюса» под карточками */
+.wn__free { position: relative; z-index: 1; display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: center; gap: 24px; margin-top: 64px; padding: 22px 28px; border-radius: 26px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.wn__free-h { display: flex; flex-direction: column; gap: 8px; }
+.wn__free-h b { align-self: flex-start; padding: 5px 10px; border-radius: 999px; background: rgba(158,230,193,.16); color: #9EE6C1; font: 700 12px/1 var(--f-text); }
+.wn__free-h span { font: 700 19px/1.2 var(--f-hero); color: #fff; }
+.wn__free ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+.wn__free li { display: flex; align-items: center; gap: 10px; color: rgba(255,255,255,.85); font-size: 15px; line-height: 1.35; }
+.wn__free-ok { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(158,230,193,.16); color: #9EE6C1; }
+.wn__free-ok svg { width: 13px; height: 13px; }
+.wn__src { position: relative; z-index: 1; margin: 16px 0 0; color: rgba(255,255,255,.5); font-size: 13px; }
+.wn__src a { color: inherit; }
+@media (max-width: 900px) { .wn__free { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+@media (max-width: 760px) { .wn__free { margin-top: 28px; padding: 18px; border-radius: 22px; } .wn__free ul { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
+/* заголовки карточек «Что даёт Плюс на Станции» на одном уровне */
+#al-what .wn__txt { min-height: 140px; justify-content: flex-start; }
+/* без скругления между первым экраном и тёмным блоком */
+.tph--alice .hs__sheet { display: none; }
+/* «Для Алисы»: тёмный блок сразу после первого экрана — скругление первого экрана тёмное, без светлой полосы */
+.tph--alice .hs__sheet { background: #0E0D14; }
+.tph--alice + .wn { margin-top: 0; padding-top: 56px; }
