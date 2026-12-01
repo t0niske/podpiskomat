@@ -1698,3 +1698,5 @@ p, li, .st__sub, .pl__sub, .wn__sub, .nt__d, .tpf__d, .st__d { text-wrap: pretty
 .st__note { margin: 20px 0 0; padding: 16px 20px; border-radius: 18px; background: #F4F0FF; color: var(--ink); font-size: 15px; line-height: 1.45; text-align: left; }
 @media (max-width: 1100px) { .st__list--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .st__list--6 { grid-template-columns: minmax(0, 1fr); } }
+/* «Если у Станции уже есть подписка»: итог в первой карточке на уровне кнопок соседних */
+.ay__ok { margin-top: auto; align-self: stretch; display: block; padding: 15px 12px; border: 0; text-align: center; color: #0A8F5C; font: 700 15px/1.2 var(--f-hero); }
