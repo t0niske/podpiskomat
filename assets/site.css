@@ -1743,3 +1743,35 @@ html.menu-open .totop { display: none; }
 .nav > a:hover, .nav > a[aria-current], .nav__ddb:hover, .nav__dd.is-open .nav__ddb,
 .home .hdr.is-scrolled .nav > a:hover, .home .hdr.is-scrolled .nav > a[aria-current], .home .hdr.is-scrolled .nav__ddb:hover, .home .hdr.is-scrolled .nav__dd.is-open .nav__ddb { background: #F4F0FF !important; color: #6D3BE0 !important; }
 @media (max-width: 1000px) { .nav > a:hover, .nav > a[aria-current], .home .nav > a:hover, .home .nav > a[aria-current] { background: #F4F0FF !important; color: #6D3BE0 !important; } }
+
+/* ── «О нас» на главной ── */
+.ab { max-width: var(--home-w); margin: 0 auto; padding: 32px var(--home-pad); }
+.ab__in { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 48px; align-items: center; padding: 48px 56px; border-radius: 40px; color: #fff;
+  background: radial-gradient(50% 80% at 15% 50%, rgba(176,76,255,.4), transparent 70%), radial-gradient(40% 60% at 100% 100%, rgba(235,70,159,.22), transparent 70%), #100C24; }
+.ab__stage { position: relative; width: 100%; max-width: 340px; aspect-ratio: 1; }
+.ab__img { position: relative; z-index: 1; display: block; width: 84%; height: auto; margin: 8% auto 0; filter: drop-shadow(0 30px 50px rgba(0,0,0,.45)); }
+.ab__glow { position: absolute; inset: 12% 10% 6%; border-radius: 50%; background: radial-gradient(circle at 50% 50%, rgba(235,70,159,.38), rgba(131,65,239,.28) 45%, transparent 70%); filter: blur(24px); }
+.ab__decor { position: absolute; inset: -6%; width: 112%; height: 112%; overflow: visible; }
+.ab__tile { position: absolute; z-index: 2; display: grid; place-items: center; width: 24%; aspect-ratio: 1; border-radius: 24%; background: #fff; box-shadow: 0 14px 30px rgba(0,0,0,.35); animation: ab-float 6s ease-in-out infinite; }
+.ab__tile img { width: 82%; height: auto; }
+.ab__tile--1 { left: -4%; top: 6%; transform: rotate(-10deg); }
+.ab__tile--2 { right: -6%; top: 30%; width: 21%; transform: rotate(8deg); animation-delay: -2s; }
+.ab__tile--3 { left: 0; bottom: 4%; width: 19%; transform: rotate(6deg); animation-delay: -4s; }
+@keyframes ab-float { 50% { translate: 0 -8px; } }
+@media (prefers-reduced-motion: reduce) { .ab__tile { animation: none; } }
+.ab__h2 { margin: 0; font: 800 clamp(1.75rem, 2.6vw, 2.5rem)/1.1 var(--f-hero); letter-spacing: -.02em; color: #fff; }
+.ab__nums { list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ab__num { display: flex; flex-direction: column; gap: 6px; padding: 18px 18px 16px; border-radius: 22px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+.ab__num b { font: 800 clamp(1.4rem, 1.9vw, 1.85rem)/1 var(--f-hero); letter-spacing: -.02em; white-space: nowrap;
+  background: linear-gradient(90deg, #fff 0%, #F1C6FF 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ab__num > span { font-size: 14px; line-height: 1.35; color: rgba(255,255,255,.66); }
+.ab__btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+.ab__btn--ghost { background: rgba(255,255,255,.12); color: #fff; }
+.ab__btn--ghost:hover { background: rgba(255,255,255,.2); color: #fff; }
+@media (max-width: 900px) { .ab__in { grid-template-columns: 1fr; gap: 20px; padding: 32px 28px; } .ab__stage { max-width: 240px; margin: 0 auto; } }
+@media (max-width: 760px) { .ab { padding: 24px 16px; } .ab__in { padding: 28px 20px; border-radius: 28px; } .ab__nums { gap: 10px; } .ab__nums { grid-template-columns: 1fr; } .ab__num { flex-direction: row; align-items: center; gap: 14px; padding: 14px 16px; } .ab__num b { flex: none; min-width: 112px; font-size: 1.45rem; } .ab__num > span { font-size: 14px; } .ab__btns { flex-direction: column; } .ab__btn { text-align: center; } }
+.ab__link { color: #fff; text-decoration: underline; text-decoration-color: rgba(255,255,255,.4); text-underline-offset: 3px; }
+.ab__link:hover { text-decoration-color: #fff; }
+.ab__p { margin: 18px 0 0; max-width: 56ch; font-size: 18px; line-height: 1.5; color: rgba(255,255,255,.78); }
+@media (max-width: 760px) { .ab__p { font-size: 16px; } }
+@media (max-width: 760px) { .ab__nums, .ab__btns { margin-top: 28px; } }
