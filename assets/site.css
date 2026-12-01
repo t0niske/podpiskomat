@@ -1692,3 +1692,9 @@ p, li, .st__sub, .pl__sub, .wn__sub, .nt__d, .tpf__d, .st__d { text-wrap: pretty
 /* без скругления между первым экраном и тёмным блоком */
 /* «Для Алисы»: тёмный блок сразу после первого экрана — скругление первого экрана тёмное, без светлой полосы */
 .tph--alice + .wn { margin-top: 0; padding-top: 56px; }
+
+/* «Для Алисы»: шесть шагов подключения сеткой 3×2 */
+.st__list--6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.st__note { margin: 20px 0 0; padding: 16px 20px; border-radius: 18px; background: #F4F0FF; color: var(--ink); font-size: 15px; line-height: 1.45; text-align: left; }
+@media (max-width: 1100px) { .st__list--6 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .st__list--6 { grid-template-columns: minmax(0, 1fr); } }
