@@ -1855,3 +1855,6 @@ main > .tpf + section.st.st.st.st { padding-top: calc(var(--sec-gap) + 4px); }
 .oa__doc b { font: 700 17px/1.25 var(--f-hero); color: #6D3BE0; } .oa__doc span { color: var(--muted); font-size: 14.5px; }
 @media (max-width: 900px) { .oa__never ul, .oa__cards, .oa__docs { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .oa__never, .oa__card { padding: 22px 20px; border-radius: 28px; } .oa__dl div { grid-template-columns: 1fr; gap: 2px; } .oa__card .oa__btn { align-self: stretch; text-align: center; } }
+
+/* «Полезное» в шапке: пункты без цены */
+.nav .nav__ti--txt, .home .nav .nav__ti--txt { font-weight: 600; }

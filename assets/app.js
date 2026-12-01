@@ -566,14 +566,20 @@
     var gdUpd = function () { var max = gdGrid.scrollWidth - gdGrid.clientWidth; gdBtns[0].disabled = gdGrid.scrollLeft < 4; gdBtns[1].disabled = gdGrid.scrollLeft > max - 4; };
     gdGrid.addEventListener('scroll', gdUpd, { passive: true }); window.addEventListener('resize', gdUpd); gdUpd();
   }
-  /* шапка: выпадающий список «Тарифы» */
+  /* шапка: выпадающие списки «Тарифы» и «Полезное» */
   var ddBtn = $('.nav__ddb'), dd = ddBtn && ddBtn.parentElement;
-  if (ddBtn) {
-    var ddSet = function (on) { dd.classList.toggle('is-open', on); ddBtn.setAttribute('aria-expanded', on ? 'true' : 'false'); };
-    ddBtn.addEventListener('click', function (e) { e.stopPropagation(); ddSet(!dd.classList.contains('is-open')); });
-    document.addEventListener('click', function (e) { if (!dd.contains(e.target)) ddSet(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ddSet(false); });
-  }
+  var ddAll = Array.prototype.slice.call(document.querySelectorAll('.nav__dd'));
+  ddAll.forEach(function (box) {
+    var b = box.querySelector('.nav__ddb');
+    var set = function (on) { box.classList.toggle('is-open', on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); };
+    b.addEventListener('click', function (e) {
+      e.stopPropagation(); var on = !box.classList.contains('is-open');
+      ddAll.forEach(function (o) { if (o !== box) { o.classList.toggle('is-open', false); o.querySelector('.nav__ddb').setAttribute('aria-expanded', 'false'); } });
+      set(on);
+    });
+    document.addEventListener('click', function (e) { if (!box.contains(e.target)) set(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+  });
   /* меню «Тарифы»: прокрутить к блоку тарифов и показать карточку выбранного срока */
   var goTarif = function (id, instant) {
     var card = id && document.getElementById(id), track = card && card.parentElement, sec = $('#kupit');
