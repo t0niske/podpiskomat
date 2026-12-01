@@ -1690,7 +1690,5 @@ p, li, .st__sub, .pl__sub, .wn__sub, .nt__d, .tpf__d, .st__d { text-wrap: pretty
 /* заголовки карточек «Что даёт Плюс на Станции» на одном уровне */
 #al-what .wn__txt { min-height: 140px; justify-content: flex-start; }
 /* без скругления между первым экраном и тёмным блоком */
-.tph--alice .hs__sheet { display: none; }
 /* «Для Алисы»: тёмный блок сразу после первого экрана — скругление первого экрана тёмное, без светлой полосы */
-.tph--alice .hs__sheet { background: #0E0D14; }
 .tph--alice + .wn { margin-top: 0; padding-top: 56px; }
