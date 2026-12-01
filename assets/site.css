@@ -1700,3 +1700,40 @@ p, li, .st__sub, .pl__sub, .wn__sub, .nt__d, .tpf__d, .st__d { text-wrap: pretty
 @media (max-width: 760px) { .st__list--6 { grid-template-columns: minmax(0, 1fr); } }
 /* «Если у Станции уже есть подписка»: итог в первой карточке на уровне кнопок соседних */
 .ay__ok { margin-top: auto; align-self: stretch; display: block; padding: 15px 12px; border: 0; text-align: center; color: #0A8F5C; font: 700 15px/1.2 var(--f-hero); }
+
+/* ── Шапка закреплена сверху на всех страницах ── */
+.home .hdr { position: fixed; transition: padding .2s var(--ease); }
+.hdr__bar { transition: background-color .25s var(--ease), box-shadow .25s var(--ease); }
+.home .hdr.is-scrolled { padding-top: 10px; }
+.home .hdr.is-scrolled .hdr__bar { background: var(--white); box-shadow: 0 6px 24px rgba(11,27,63,.12); padding-left: 16px; }
+.home .hdr.is-scrolled .logo { color: #5B3BF0 !important; }
+.home .hdr.is-scrolled .nav > a, .home .hdr.is-scrolled .nav__ddb { color: var(--ink) !important; }
+.home .hdr.is-scrolled .nav > a:hover, .home .hdr.is-scrolled .nav > a[aria-current], .home .hdr.is-scrolled .nav__ddb:hover { background: var(--panel) !important; color: var(--blue) !important; }
+.home .hdr.is-scrolled .btn--blue { background: var(--blue); color: var(--white); }
+.home .hdr.is-scrolled .btn--blue:hover { background: var(--blue-2); color: var(--white); }
+.home .hdr.is-scrolled .menu-btn { color: var(--ink) !important; }
+
+/* ── Кнопка «Наверх» ── */
+.totop { position: fixed; right: 20px; bottom: 20px; z-index: 19; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+  background: var(--white); color: #6D3BE0; box-shadow: 0 10px 28px rgba(11,27,63,.18); text-decoration: none;
+  opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .25s var(--ease), transform .25s var(--ease), visibility .25s, background-color .2s var(--ease), color .2s var(--ease); }
+.totop.is-on { opacity: 1; visibility: visible; transform: none; }
+.totop:hover { background: var(--plus-grad); color: #fff; }
+@media (max-width: 760px) { .totop { right: 14px; bottom: 14px; width: 46px; height: 46px; } }
+html.menu-open .totop { display: none; }
+
+/* «Для Алисы»: CTA — тёмная панель с колонками */
+.acta { max-width: var(--home-w); margin: 0 auto; padding: 32px var(--home-pad) 40px; }
+.acta__in { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 420px; align-items: center; gap: 24px; padding: 48px 56px; border-radius: 40px; color: #fff;
+  background: radial-gradient(50% 80% at 85% 50%, rgba(176,76,255,.45), transparent 70%), radial-gradient(40% 60% at 0% 100%, rgba(235,70,159,.25), transparent 70%), #100C24; }
+.acta__h2 { margin: 0; font: 800 clamp(2rem, 3.2vw, 3rem)/1.05 var(--f-hero); letter-spacing: -.02em; color: #fff; }
+.acta__p { margin: 16px 0 0; max-width: 44ch; font-size: 19px; line-height: 1.45; color: rgba(255,255,255,.8); }
+.acta__btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.acta__btn { padding: 18px 30px; font-family: var(--f-hero); }
+.acta__btn--ghost { background: rgba(255,255,255,.12); color: #fff; }
+.acta__btn--ghost:hover { background: rgba(255,255,255,.2); color: #fff; }
+.acta__img { display: block; width: 100%; max-width: 420px; height: auto; margin: -30px 0; }
+@media (max-width: 900px) { .acta__in { grid-template-columns: minmax(0, 1fr); padding: 32px 22px; } .acta__img { max-width: 260px; margin: 0 auto; } }
+@media (max-width: 760px) { .acta { padding: 24px 16px 32px; } .acta__in { border-radius: 28px; } .acta__p { font-size: 17px; } .acta__btn { flex: 1 1 100%; text-align: center; justify-content: center; } }
+.acta__img { mix-blend-mode: screen; max-width: 380px; margin: -20px 0 -20px auto; }
+@media (max-width: 900px) { .acta__img { max-width: 240px; margin: 0 auto; } }

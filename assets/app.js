@@ -596,4 +596,13 @@
     });
   });
   if (location.hash.indexOf('#tarif-') === 0) setTimeout(function () { goTarif(location.hash.slice(1), true); }, 150);
+  /* шапка: белая при прокрутке на страницах с градиентным первым экраном; кнопка «Наверх» */
+  var hdr = $('.hdr'), totop = $('.totop');
+  var onScroll = function () {
+    var y = window.pageYOffset || document.documentElement.scrollTop;
+    if (hdr) hdr.classList.toggle('is-scrolled', y > 40);
+    if (totop) totop.classList.toggle('is-on', y > 600);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  if (totop) totop.addEventListener('click', function (e) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
 })();
