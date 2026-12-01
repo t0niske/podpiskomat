@@ -1613,3 +1613,63 @@ p, li, .st__sub, .pl__sub, .wn__sub, .nt__d, .tpf__d, .st__d { text-wrap: pretty
   .tpk__go { display: none; }
   .tpk__t { font-size: 18px; } .tpk__d { font-size: 14px; }
 }
+
+/* ── Страница «Для Алисы» ── */
+.tph--alice .tph__bg { background: linear-gradient(150deg, #B04CFF 0%, #7A3CF2 48%, #3B5BEA 100%); }
+.tph__chip svg, .tph__chip img { width: 22px; height: 22px; }
+.al-what { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; }
+.al-what__col { padding: 28px 30px; border-radius: 28px; background: var(--white); box-shadow: 0 10px 30px rgba(11,27,63,.05); }
+.al-what__col--plus { background: linear-gradient(150deg, #B04CFF 0%, #7A3CF2 55%, #3B5BEA 100%); color: #fff; }
+.al-what__col h3 { margin: 0 0 16px; font: 700 21px/1.2 var(--f-hero); }
+.al-what__col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; font-size: 16px; line-height: 1.4; }
+.al-what__col li { display: flex; gap: 12px; align-items: flex-start; }
+.al-ok { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #F1ECFF; color: #6D3BE0; }
+.al-ok--plus { background: rgba(255,255,255,.22); color: #FFD23F; }
+.al-which { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.al-which__card { display: flex; flex-direction: column; gap: 10px; padding: 24px; border-radius: 28px; background: var(--white); box-shadow: 0 10px 30px rgba(11,27,63,.05); border: 2px solid transparent; }
+.al-which__card.is-yes { border-color: #8341EF; }
+.al-which__card h3 { margin: 0; font: 700 19px/1.2 var(--f-hero); color: var(--ink); }
+.al-which__card p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.al-which__tag { align-self: flex-start; padding: 5px 10px; border-radius: 999px; background: #EEF0F6; color: var(--muted); font: 700 12px/1 var(--f-text); }
+.is-yes .al-which__tag { background: var(--plus-grad); color: #fff; }
+.is-no .al-which__tag { background: #FFE7EF; color: #D21F5F; }
+.is-warn .al-which__tag { background: #FFF1C2; color: #8A6100; }
+.al-sum { margin: 20px 0 0; font: 700 18px/1.4 var(--f-hero); color: var(--ink); }
+.al-acc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+.al-acc__card { padding: 28px 30px; border-radius: 28px; background: var(--white); box-shadow: 0 10px 30px rgba(11,27,63,.05); }
+.al-acc__list { margin: 0; padding: 0 0 0 22px; display: grid; gap: 10px; font-size: 16px; line-height: 1.45; color: var(--ink); }
+.al-acc__note { margin: 18px 0 0; padding: 14px 16px; border-radius: 16px; background: #F4F0FF; color: var(--ink); font-size: 15px; line-height: 1.45; }
+.al-already { margin-top: 32px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.al-steps { list-style: none; margin: 32px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; counter-reset: none; }
+.al-steps li { display: flex; flex-direction: column; gap: 6px; padding: 22px 20px; border-radius: 24px; background: linear-gradient(180deg, #F3EEFF 0%, var(--white) 60%); box-shadow: 0 10px 30px rgba(11,27,63,.05); }
+.al-steps__n { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 6px; border-radius: 50%; background: var(--plus-grad); color: #fff; font: 800 16px/1 var(--f-hero); }
+.al-steps b { font: 700 17px/1.25 var(--f-hero); color: var(--ink); }
+.al-steps li > span:last-child { color: var(--muted); font-size: 14.5px; line-height: 1.4; }
+@media (max-width: 1100px) { .al-which { grid-template-columns: repeat(2, minmax(0, 1fr)); } .al-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .al-already { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .al-what, .al-acc { grid-template-columns: minmax(0, 1fr); gap: 12px; } .al-acc { gap: 20px; }
+  .al-what__col, .al-acc__card { padding: 22px; border-radius: 24px; }
+  .al-which { grid-template-columns: minmax(0, 1fr); gap: 12px; } .al-steps { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .al-steps li { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; padding: 16px; } .al-steps__n { margin: 0; } .al-steps li > span:last-child { flex-basis: 100%; padding-left: 46px; }
+}
+.tph--alice .tph__h1 .hs__price { white-space: normal; }
+@media (max-width: 760px) { .tph--alice .tph__h1 { font-size: clamp(2rem, 9vw, 2.5rem); } }
+
+/* «Для Алисы»: справа в первом экране иллюстрация вместо карточки тарифа */
+.tph--alice .tph__in { grid-template-columns: minmax(0, 1fr) minmax(0, 540px); }
+.tph__stage--art { align-self: center; margin: 0 !important; }
+.tph__art { display: block; width: 100%; max-width: 540px; height: auto; margin: 0 auto; filter: drop-shadow(0 30px 50px rgba(30,10,90,.35)); }
+@media (max-width: 900px) { .tph--alice .tph__in { grid-template-columns: minmax(0, 1fr); } .tph__art { max-width: 340px; } }
+.tph--alice .tph__art { filter: drop-shadow(0 24px 40px rgba(20,5,70,.45)); }
+/* «Для Алисы»: основная кнопка крупнее второстепенной */
+.tph--alice .tph__cta { align-items: center; }
+.tph--alice .tph__buy { padding: 21px 38px; font-size: 18px; }
+.tph--alice .tph__ghost--sm { padding: 13px 20px; font-size: 15px; }
+@media (max-width: 760px) { .tph--alice .tph__buy { padding: 19px 24px; } .tph--alice .tph__ghost--sm { padding: 13px 20px; } }
+.tph--alice .tph__buy { padding: 22px 44px; font-size: 19px; }
+@media (max-width: 760px) { .tph--alice .tph__buy { padding: 20px 24px; } }
+/* «Для Алисы»: обе кнопки одной высоты, «Выбрать срок» выделена цветом и шириной */
+.tph--alice .tph__cta { align-items: stretch; }
+.tph--alice .tph__ghost--sm { padding: 22px 28px; font-size: 17px; }
+@media (max-width: 760px) { .tph--alice .tph__ghost--sm { padding: 20px 24px; } }
+.tph--alice .tph__cta .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 64px; padding-top: 0; padding-bottom: 0; }
