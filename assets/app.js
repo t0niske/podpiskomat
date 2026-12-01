@@ -66,6 +66,9 @@
   /* Окно заказа → POST /api/orders → страница заказа */
   var dlg = $('#order'), form = $('#order-form');
   var planSel = form && form.plan;
+  /* срок в окне заказа — плашками; скрытый select остаётся источником значения */
+  var syncTerms = function () { $$('.od__term', form || document).forEach(function (b) { b.setAttribute('aria-pressed', planSel && b.getAttribute('data-plan') === planSel.value ? 'true' : 'false'); }); };
+  if (form) $$('.od__term', form).forEach(function (b) { b.addEventListener('click', function () { planSel.value = b.getAttribute('data-plan'); syncTerms(); }); });
   var invitesLoaded = false;
   var loadPlans = function () {
     if (invitesLoaded || !planSel) return;
@@ -123,6 +126,7 @@
       if (!planSel.querySelector('option[value="' + plan + '"]')) { var o = document.createElement('option'); o.value = plan; o.textContent = b.getAttribute('data-buy') + ' — ' + (b.getAttribute('data-price') || ''); planSel.appendChild(o); }
       planSel.value = plan;
     }
+    syncTerms();
     if (/подар/i.test(b.getAttribute('data-buy') || '')) form.gift.checked = true;
     var gl = $('.dlg__gift', form), gs = store.get('pm_gift_sel'), on = /подар/i.test(b.getAttribute('data-buy') || '');
     if (gl) { gl.hidden = !(on && gs); if (on && gs) gl.textContent = 'Открытка: ' + ({ bday: 'день рождения', ny: 'Новый год', other: 'другой повод' }[gs.occ] || '') + ', дизайн ' + ((gs.design | 0) + 1) + (gs.to ? ', для ' + gs.to : '') + '. Код впишется в неё после оплаты'; }
@@ -591,7 +595,8 @@
     var go = function (k) {
       cur = Math.max(0, Math.min(n - 1, k));
       steps.forEach(function (s, i) { s.hidden = i !== cur; });
-      bar.forEach(function (d, i) { d.classList.toggle('is-on', i <= cur); d.setAttribute('aria-current', i === cur ? 'step' : 'false'); });
+      bar.forEach(function (d, i) { d.classList.toggle('is-on', i <= cur); d.classList.toggle('is-done', i < cur); d.classList.toggle('is-cur', i === cur); d.setAttribute('aria-current', i === cur ? 'step' : 'false'); });
+      var nm = $('.gq__now', qz); if (nm && bar[cur]) nm.innerHTML = 'Шаг ' + (cur + 1) + ' из ' + n + ' · <b>' + bar[cur].textContent.replace(/^\d+/, '') + '</b>';
       if (sumEl) {
         var t = $('.gq__term[aria-pressed="true"]', qz), o = $('[data-occ][aria-pressed="true"]', qz), to = ($('[name=to]', qz) || {}).value || '';
         sumEl.textContent = (o ? o.textContent : '') + (to.trim() ? ', для ' + to.trim() : '') + (t ? ' · ' + t.getAttribute('data-title') + ' · ' + t.getAttribute('data-price') : '');

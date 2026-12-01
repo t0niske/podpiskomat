@@ -1976,3 +1976,78 @@ main > .tpf + section.st.st.st.st { padding-top: calc(var(--sec-gap) + 4px); }
 .gq__sum { margin: -6px 0 0; padding: 12px 14px; border-radius: 14px; background: #F1ECFF; color: #4B2FD8; font: 600 14px/1.4 var(--f-hero); }
 .gq .gf__prev { position: sticky; top: 96px; }
 @media (max-width: 900px) { .gq .gf__prev { position: static; order: -1; } }
+
+/* ── Шаги квиза: A — кружки с цифрами и линией, B — «Шаг 2 из 4» и полоса, C — сегменты ── */
+.gq__now { display: none; margin: 0; font: 600 14px/1.2 var(--f-hero); color: var(--muted); }
+.gq__now b { color: var(--ink); }
+.gq__head--a .gq__dots { display: flex; gap: 0; }
+.gq__head--a .gq__dot { flex: 1; position: relative; align-items: center; text-align: center; gap: 8px; color: var(--muted); font-size: 13px; }
+.gq__head--a .gq__dot::before { content: ""; position: absolute; top: 15px; left: calc(-50% + 18px); right: calc(50% + 18px); height: 2px; border-radius: 2px; background: #E6E1F5; }
+.gq__head--a .gq__dot:first-child::before { display: none; }
+.gq__head--a .gq__dot.is-on::before { background: linear-gradient(90deg, #EB469F, #8341EF); }
+.gq__head--a .gq__dot span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid #E6E1F5; background: #fff; color: var(--muted); font: 800 14px/1 var(--f-hero); }
+.gq__head--a .gq__dot.is-cur { color: var(--ink); font-weight: 700; }
+.gq__head--a .gq__dot.is-cur span { border-color: #8341EF; background: #8341EF; color: #fff; box-shadow: 0 0 0 5px #EFE8FF; }
+.gq__head--a .gq__dot.is-done { color: #6D3BE0; }
+.gq__head--a .gq__dot.is-done span { border: 0; border-radius: 50%; color: transparent;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 16px no-repeat, linear-gradient(135deg, #EB469F, #8341EF); }
+.gq__head--b { display: flex; flex-direction: column; gap: 10px; }
+.gq__head--b .gq__now { display: block; }
+.gq__head--b .gq__dots { gap: 4px; }
+.gq__head--b .gq__dot { font-size: 0; gap: 0; }
+.gq__head--b .gq__dot::before { height: 6px; }
+.gq__head--c .gq__dots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 999px; background: #F1ECFF; }
+.gq__head--c .gq__dot { flex-direction: row; justify-content: center; align-items: center; gap: 6px; padding: 9px 4px; border-radius: 999px; font-size: 13px; color: #8C7FB8; }
+.gq__head--c .gq__dot::before { display: none; }
+.gq__head--c .gq__dot span { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(131,65,239,.15); color: #6D3BE0; font: 800 11px/1 var(--f-hero); }
+.gq__head--c .gq__dot.is-done { color: #6D3BE0; }
+.gq__head--c .gq__dot.is-done span { background: #8341EF; color: #fff; }
+.gq__head--c .gq__dot.is-cur { background: #fff; color: var(--ink); font-weight: 700; box-shadow: 0 4px 12px rgba(91,59,240,.15); }
+.gq__head--c .gq__dot.is-cur span { background: var(--plus-grad); color: #fff; }
+@media (max-width: 420px) { .gq__head--c .gq__dot { font-size: 0; gap: 0; } .gq__head--c .gq__dot.is-cur { font-size: 12px; gap: 5px; } }
+
+/* ── Окно заказа в новом стиле ── */
+dialog.od { max-width: 480px; border-radius: 30px; box-shadow: 0 30px 80px rgba(16,12,36,.35); }
+dialog.od::backdrop { background: rgba(16,12,36,.6); backdrop-filter: blur(4px); }
+.od__form { padding: 28px; gap: 18px; font-family: var(--f-text); }
+.od__x { display: grid; place-items: center; top: 18px; right: 18px; width: 38px; height: 38px; background: #F1ECFF; color: #6D3BE0; }
+.od__x:hover { background: #E6DEFF; }
+.od__head { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding-right: 44px; }
+.od__chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 6px; border-radius: 999px; background: #F5F2FF; font: 700 13px/1 var(--f-hero); color: var(--ink); }
+.od__t { margin: 0; font: 800 26px/1.15 var(--f-hero); letter-spacing: -.02em; color: var(--ink); }
+.od__f { display: flex; flex-direction: column; gap: 8px; }
+.od__l { font: 700 14px/1 var(--f-hero); color: var(--ink); }
+.od__terms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.od__term { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 11px 12px; border: 2px solid #EEEAF8; border-radius: 16px; background: #FBFAFF; cursor: pointer; text-align: left; color: var(--ink); }
+.od__term b { font: 800 14px/1.1 var(--f-hero); } .od__term span { font: 600 13px/1.1 var(--f-hero); color: var(--muted); }
+.od__term em { position: absolute; top: -8px; right: 8px; padding: 3px 7px; border-radius: 999px; background: var(--plus-grad); color: #fff; font: 700 10px/1 var(--f-text); font-style: normal; }
+.od__term[aria-pressed="true"] { border-color: #8341EF; background: #F1ECFF; box-shadow: 0 6px 16px rgba(131,65,239,.18); }
+.od__term[aria-pressed="true"] span { color: #6D3BE0; }
+.od__sel { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.od__in { width: 100%; padding: 15px 16px; border: 2px solid #EEEAF8; border-radius: 16px; background: #FBFAFF; font: 600 17px/1.3 var(--f-text); color: var(--ink); }
+.od__in:focus { outline: none; border-color: #8341EF; background: #fff; }
+.od__hint { color: var(--muted); font: 500 13px/1.4 var(--f-text); }
+.od__gift { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 2px solid #EEEAF8; border-radius: 16px; cursor: pointer; }
+.od__gift:has(input:checked) { border-color: #8341EF; background: #F1ECFF; }
+.od__gift input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: #8341EF; }
+.od__gift b { display: block; font: 700 15px/1.2 var(--f-hero); color: var(--ink); } .od__gift small { color: var(--muted); font-size: 13px; }
+.od__pay { padding: 18px; font: 800 17px/1 var(--f-hero); }
+.od__guar { display: flex; align-items: center; justify-content: center; gap: 6px; margin: -4px 0 0; color: var(--muted); font: 500 13px/1.3 var(--f-text); }
+.od__guar svg { color: #0A8F5C; }
+@media (max-width: 560px) {
+  dialog.od { width: 100%; max-width: none; margin: auto 0 0; border-radius: 26px 26px 0 0; max-height: 92vh; }
+  .od__form { padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); gap: 16px; }
+  .od__t { font-size: 22px; }
+}
+
+/* квиз: главная кнопка на всю ширину в одну строку, «Назад» — ссылкой под ней */
+.gq__nav { flex-direction: column; align-items: stretch; gap: 6px; }
+.gq__nav .btn { flex: none; white-space: nowrap; }
+.gq__back { align-self: center; padding: 8px 14px; border: 0; background: none; color: #6D3BE0; font: 700 15px/1 var(--f-hero); cursor: pointer; border-radius: 999px; }
+.gq__back:hover { background: #F1ECFF; }
+/* телефон: блок на всю ширину экрана, открытка крупнее */
+@media (max-width: 760px) {
+  .gf__maker.gq { margin-left: -12px; margin-right: -12px; padding: 8px; border-radius: 28px; gap: 16px; }
+  .gq .gf__prev canvas { border-radius: 22px; }
+  .gq .gq__form { padding: 4px 12px 14px; }
+}
