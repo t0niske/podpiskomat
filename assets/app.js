@@ -602,8 +602,6 @@
     };
     $$('[data-gq=next]', qz).forEach(function (b) { b.addEventListener('click', function () { go(cur + 1); }); });
     $$('[data-gq=prev]', qz).forEach(function (b) { b.addEventListener('click', function () { go(cur - 1); }); });
-    /* выбор повода сразу ведёт к дизайну */
-    $$('[data-occ]', qz).forEach(function (b) { b.addEventListener('click', function () { setTimeout(function () { if (cur === 0) go(1); }, 120); }); });
     $$('.gq__term', qz).forEach(function (b) {
       b.addEventListener('click', function () {
         press(b.parentElement, b);
