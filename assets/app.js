@@ -67,8 +67,44 @@
   var dlg = $('#order'), form = $('#order-form');
   var planSel = form && form.plan;
   /* срок в окне заказа — плашками; скрытый select остаётся источником значения */
-  var syncTerms = function () { $$('.od__term', form || document).forEach(function (b) { b.setAttribute('aria-pressed', planSel && b.getAttribute('data-plan') === planSel.value ? 'true' : 'false'); }); };
-  if (form) $$('.od__term', form).forEach(function (b) { b.addEventListener('click', function () { planSel.value = b.getAttribute('data-plan'); syncTerms(); }); });
+  var syncTerms = function () {
+    $$('.od__term', form || document).forEach(function (b) { b.setAttribute('aria-pressed', planSel && b.getAttribute('data-plan') === planSel.value ? 'true' : 'false'); });
+  };
+  if (form) $$('.od__term', form).forEach(function (b) { b.addEventListener('click', function () { planSel.value = b.getAttribute('data-plan'); syncTerms(); syncPay(); }); });
+  /* тариф выбран заранее (кнопка конкретного срока) — он становится заголовком окна: «12 месяцев за 19 990 ₸»; общие кнопки «Купить» — сетка сроков */
+  /* способы оплаты: счёт Kaspi всегда; рассрочка — от INSTALLMENT_MIN; карта — по флагу. ?paypreview=1 включает всё для просмотра */
+  if (/[?&]paypreview=1/.test(location.search)) store.set('pm_paypreview', 1);
+  var payPrev = !!store.get('pm_paypreview');
+  var syncPay = function () {
+    if (!form || !$('.od__pays', form)) return;
+    var instOn = payPrev || form.getAttribute('data-inst') === '1', cardOn = payPrev || form.getAttribute('data-card') === '1';
+    var min = Number(form.getAttribute('data-instmin')) || 25000, cur = $('.od__term[aria-pressed="true"]', form);
+    var price = cur ? Number(cur.getAttribute('data-price').replace(/\D/g, '')) : 0, big = price >= min;
+    var ib = $('.od__pay--inst', form), no = $('.od__instno', form), cd = $('.od__card', form);
+    ib.hidden = !(instOn && big); no.hidden = !(instOn && !big); cd.hidden = !cardOn;
+    if (instOn && big) $('[data-od=instpm]', ib).textContent = '12 платежей по ' + nf(Math.ceil(price / 12));
+    if (instOn && !big) {
+      var up = $$('.od__term', form).filter(function (b) { return Number(b.getAttribute('data-price').replace(/\D/g, '')) >= min; })[0];
+      no.hidden = !up;
+      if (up) { var go = $('[data-od=instgo]', no); go.setAttribute('data-plan', up.getAttribute('data-plan')); go.textContent = 'выбрать ' + up.getAttribute('data-name') + ' за 12 × ' + nf(Math.ceil(Number(up.getAttribute('data-price').replace(/\D/g, '')) / 12)); }
+    }
+    var lbl = $('label.od__f .od__l', form), hint = $('[data-d=hint]', form);
+    if (cardOn) { if (lbl) lbl.textContent = 'Номер телефона'; if (hint) hint.textContent = 'Для Kaspi — номер, на котором установлено приложение: туда придёт счёт'; }
+  };
+  if (form && $('[data-od=instgo]', form)) $('[data-od=instgo]', form).addEventListener('click', function () {
+    planSel.value = this.getAttribute('data-plan'); syncTerms(); setPicked(true);
+  });
+  var setPicked = function (on) {
+    if (!form) return;
+    var b = $('.od__term[data-plan="' + (planSel && planSel.value) + '"]', form), t = $('.od__t', form), sub = $('[data-od=sub]', form);
+    on = on && !!b;
+    form.classList.toggle('od--picked', on);
+    if (sub) sub.hidden = !on;
+    if (t) t.textContent = on ? b.getAttribute('data-name') + ' за ' + b.getAttribute('data-price') : 'Оформление заказа';
+    if (on && sub) $('[data-od=pm]', sub).textContent = b.getAttribute('data-pm');
+    syncPay();
+  };
+  if (form && $('[data-od=change]', form)) $('[data-od=change]', form).addEventListener('click', function () { setPicked(false); var f = $('.od__term[aria-pressed="true"]', form); if (f) f.focus(); });
   var invitesLoaded = false;
   var loadPlans = function () {
     if (invitesLoaded || !planSel) return;
@@ -106,7 +142,7 @@
   window.pmCreateOrder = function (o, base) {
     return fetch('/api/orders', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan: o.plan, phone: o.phone, gift: !!o.gift, consent: o.consent, src: sourceData() })
+      body: JSON.stringify({ plan: o.plan, phone: o.phone, gift: !!o.gift, pay: o.pay || 'kaspi', consent: o.consent, src: sourceData() })
     }).then(function (r) { return r.json().catch(function () { return { error: 'Заказы сейчас не принимаются. Напишите нам в поддержку — оформим вручную.' }; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         if (!res.ok || !res.j.token) throw new Error(res.j.error || 'Не получилось создать заказ');
@@ -126,7 +162,9 @@
       if (!planSel.querySelector('option[value="' + plan + '"]')) { var o = document.createElement('option'); o.value = plan; o.textContent = b.getAttribute('data-buy') + ' — ' + (b.getAttribute('data-price') || ''); planSel.appendChild(o); }
       planSel.value = plan;
     }
+    if (!plan) { var hitB = $('.od__term.is-hit', form); if (hitB) planSel.value = hitB.getAttribute('data-plan'); }
     syncTerms();
+    setPicked(!!plan);
     if (/подар/i.test(b.getAttribute('data-buy') || '')) form.gift.checked = true;
     var gl = $('.dlg__gift', form), gs = store.get('pm_gift_sel'), on = /подар/i.test(b.getAttribute('data-buy') || '');
     if (gl) { gl.hidden = !(on && gs); if (on && gs) gl.textContent = 'Открытка: ' + ({ bday: 'день рождения', ny: 'Новый год', other: 'другой повод' }[gs.occ] || '') + ', дизайн ' + ((gs.design | 0) + 1) + (gs.to ? ', для ' + gs.to : '') + '. Код впишется в неё после оплаты'; }
@@ -140,14 +178,15 @@
     dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      var err = $('.dlg__err', form), btn = $('button[type=submit]', form);
+      var err = $('.dlg__err', form), btn = e.submitter || $('button[type=submit]', form), btnHtml = btn.innerHTML;
       var digits = form.phone.value.replace(/\D/g, '');
       if (digits.length !== 11) return showErr(err, 'Введите номер полностью: +7 и 10 цифр.');
       if (form.consent && !form.consent.checked) return showErr(err, 'Отметьте согласие с офертой.');
       showErr(err, '');
-      btn.disabled = true; btn.textContent = 'Отправляем счёт…';
-      window.pmCreateOrder({ plan: planSel.value, phone: digits, gift: form.gift.checked, consent: form.consent ? form.consent.checked : undefined }, form.getAttribute('data-base'))
-        .catch(function (x) { showErr(err, x.message); btn.disabled = false; btn.textContent = 'Получить счёт в Kaspi'; });
+      var pay = btn.getAttribute('data-pay') || 'kaspi';
+      btn.disabled = true; btn.textContent = pay === 'card' ? 'Готовим оплату…' : pay === 'installment' ? 'Оформляем рассрочку…' : 'Отправляем счёт…';
+      window.pmCreateOrder({ plan: planSel.value, phone: digits, gift: form.gift.checked, pay: pay, consent: form.consent ? form.consent.checked : undefined }, form.getAttribute('data-base'))
+        .catch(function (x) { showErr(err, x.message); btn.disabled = false; btn.innerHTML = btnHtml; });
     });
   }
 
@@ -155,91 +194,139 @@
   var op = $('#order-page');
   if (op) {
     var token = location.hash.slice(1);
-    var lead = $('[data-z=lead]', op), body = $('[data-z=body]', op), base = op.getAttribute('data-base');
+    var lead = $('[data-z=lead]', op), title = $('[data-z=title]', op), chip = $('[data-z=chip]', op);
+    var body = $('[data-z=body]', op), side = $('[data-z=side]', op), base = op.getAttribute('data-base');
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
     var timer = null, lastState = '';
     var api = function (path, opts) {
       return fetch('/api/orders/' + encodeURIComponent(token) + path, opts).then(function (r) { return r.json().catch(function () { return { error: 'Сервер заказов недоступен' }; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'Ошибка'); return j; }); });
     };
-    var steps = function (o) {
-      var paid = ['paid', 'waiting_stock', 'delivered'].indexOf(o.status) >= 0;
-      var s = [['Заказ создан', true], ['Счёт в Kaspi', o.status !== 'new' && o.status !== 'manual_payment'], ['Оплата', paid], [o.kind === 'invite' ? 'Ссылка выдана' : 'Код выдан', o.status === 'delivered']];
-      return '<ol class="order__steps">' + s.map(function (x) { return '<li class="' + (x[1] ? 'is-done' : '') + '">' + x[0] + '</li>'; }).join('') + '</ol>';
+    /* шаги заказа: [название, подпись, done / now / bad / ''] */
+    var stepsOf = function (o) {
+      var st = o.status, paid = ['paid', 'waiting_stock', 'delivered'].indexOf(st) >= 0, sent = st !== 'new' && st !== 'manual_payment';
+      var nf404 = o.canResend && o.invoice && o.invoice.clientNotFound, s = [
+        ['Заказ создан', '', 'done'],
+        ['Счёт в Kaspi', nf404 ? 'номер не найден' : st === 'manual_payment' ? 'нужен другой способ' : '', nf404 || st === 'manual_payment' ? 'bad' : st === 'invoice_failed' ? 'now' : sent ? 'done' : 'now'],
+        ['Оплата', o.canResend && !nf404 ? 'счёт истёк' : '', paid ? 'done' : o.canResend && !nf404 ? 'bad' : st === 'awaiting_payment' ? 'now' : ''],
+        [o.kind === 'invite' ? 'Ссылка выдана' : 'Код выдан', '', st === 'delivered' ? 'done' : paid ? 'now' : '']
+      ];
+      if (st === 'cancelled' || st === 'refunded') s.forEach(function (x, i) { if (i && x[2] !== 'done') x[2] = ''; });
+      return s;
     };
-    var tgBlock = function (o) {
-      if (!o.bot || o.telegramLinked) return o.telegramLinked ? '<p class="small muted">Telegram подключён — код и напоминания придут туда.</p>' : '';
-      return '<div class="card order__tg"><p><strong>Получать код и напоминания в Telegram</strong></p><p class="small">Бот пришлёт код, замену и напомнит, когда подписку пора продлить.</p>' +
-        '<a class="btn btn--blue" target="_blank" rel="noopener" href="https://t.me/' + esc(o.bot) + '?start=o_' + esc(token) + '">Открыть бота</a></div>';
+    /* тонкая полоса прогресса над первой карточкой */
+    var barHtml = function (o) {
+      var s = stepsOf(o), done = s.filter(function (x) { return x[2] === 'done'; }).length, cur = s.filter(function (x) { return x[2] === 'now' || x[2] === 'bad'; })[0];
+      var all = done === s.length, bad = cur && cur[2] === 'bad';
+      var t = all ? 'Готово · все шаги пройдены' : cur ? 'Шаг ' + (s.indexOf(cur) + 1) + ' из ' + s.length + ' · ' + cur[0] : 'Заказ закрыт';
+      var wd = all ? 100 : cur ? done / s.length * 100 + 8 : done / s.length * 100;
+      return '<div class="ordr__bar' + (bad ? ' is-bad' : '') + (!all && !cur ? ' is-off' : '') + '"><p>' + t + '</p><span><i style="width:' + Math.round(wd) + '%"></i></span></div>';
     };
+    var card = function (t, inner, mod, bar) {
+      return '<div class="ordr__card' + (mod ? ' ordr__card--' + mod : '') + '">' + (bar || '') + '<h2 class="ordr__t">' + t + '</h2>' + inner + '</div>';
+    };
+    var how = function (items) { return '<ol class="ordr__how">' + items.map(function (x) { return '<li><span>' + x + '</span></li>'; }).join('') + '</ol>'; };
+    var wait = function (t) { return '<p class="ordr__wait"><span aria-hidden="true"></span>' + t + '</p>'; };
+    var codeBox = function (v) { return '<div class="ordr__code"><code data-z="code">' + esc(v) + '</code><button type="button" class="btn btn--sun" data-z="copy">Скопировать</button></div>'; };
     var ticketBlock = function (o) {
       if (o.status !== 'delivered') return '';
-      if (o.ticket && (o.ticket.status === 'new' || o.ticket.status === 'in_work')) return '<p class="note">Обращение принято. Проверим и ответим здесь и в Telegram — обычно в течение часа, в рабочее время.</p>';
-      var res = o.ticket && o.ticket.resolution ? '<p class="note">' + esc(o.ticket.status === 'approved' ? 'Код заменён — новый код выше.' : o.ticket.resolution) + '</p>' : '';
-      return res + '<details class="order__help"><summary>' + (o.kind === 'invite' ? 'Ссылка не работает' : 'Код не сработал') + '</summary>' +
-        '<form id="ticket-form" class="stack"><label class="fld"><span>Что произошло</span><textarea name="message" rows="3" required placeholder="Например: «Промокод уже активирован» при вводе на plus.yandex.kz/gift"></textarea></label>' +
-        '<label class="fld"><span>Скриншот ошибки (по желанию)</span><input type="file" name="screenshot" accept="image/*"></label>' +
-        '<p class="dlg__err" role="alert" hidden></p><button class="btn btn--blue" type="submit">Отправить на проверку</button>' +
-        '<p class="small muted">Заменим код после проверки — обычно в течение часа. Скриншот ускорит проверку.</p></form></details>';
+      var what = o.kind === 'invite' ? 'Ссылка не работает?' : 'Код не сработал?';
+      if (o.ticket && (o.ticket.status === 'new' || o.ticket.status === 'in_work'))
+        return card('Обращение принято', '<p>Проверим и ответим здесь и в Telegram, обычно в течение часа в рабочее время. Страница обновится сама</p>' + wait('Проверяем обращение'));
+      var res = o.ticket && o.ticket.resolution ? '<p class="ordr__res">' + esc(o.ticket.status === 'approved' ? 'Код заменён — новый код выше' : o.ticket.resolution) + '</p>' : '';
+      return res + '<details class="ordr__help"><summary><span>' + what + ' Заменим <span class="nw">по гарантии</span></span><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></summary>' +
+        '<form id="ticket-form" class="ordr__tf"><label class="ordr__f"><span>Что произошло</span><textarea name="message" rows="3" required placeholder="Например: «Промокод уже активирован» при вводе на plus.yandex.kz/gift"></textarea></label>' +
+        '<label class="ordr__f"><span>Скриншот ошибки <em>необязательно</em></span><input type="file" name="screenshot" accept="image/*"></label>' +
+        '<p class="dlg__err" role="alert" hidden></p><button class="btn btn--sun" type="submit">Отправить на проверку</button>' +
+        '<p class="ordr__small">Заменим код после проверки, обычно в течение часа. Скриншот ускорит проверку</p></form></details>';
     };
     var giftBlock = function (o) {
       if (!o.isGift || o.status !== 'delivered' || !o.promoCode) return '';
       var occ = '<button type="button" class="gf__occ" data-occ="bday" aria-pressed="true">День рождения</button><button type="button" class="gf__occ" data-occ="ny" aria-pressed="false">Новый год</button><button type="button" class="gf__occ" data-occ="other" aria-pressed="false">Другой повод</button>';
-      return '<div class="card order__main order__gift"><p class="h3">Открытка с кодом</p><p>Выберите повод и дизайн, при желании впишите имя получателя. Код уже на открытке — скачайте её и отправьте.</p>' +
-        '<div class="gf__maker gf__maker--order" data-gift data-base="' + esc(base) + '" data-code="' + esc(o.promoCode) + '" data-term="' + esc(o.plan) + '">' +
-        '<div class="gf__form"><div class="gf__f"><span>Повод</span><div class="gf__occs" role="group" aria-label="Повод">' + occ + '</div></div>' +
+      var picked = !!store.get('pm_gift_' + token);
+      var gform = '<div class="gf__form"><div class="gf__f"><span>Повод</span><div class="gf__occs" role="group" aria-label="Повод">' + occ + '</div></div>' +
         '<div class="gf__f"><span>Дизайн</span><div class="gf__dzs" data-designs role="group" aria-label="Дизайн открытки"></div></div>' +
         '<label class="gf__f"><span>Кому <em>необязательно</em></span><input name="to" maxlength="24" placeholder="Например, Айгерим"></label>' +
-        '</div>' +
-        '<div class="gf__prev"><canvas class="giftcard" width="1200" height="630" role="img" aria-label="Открытка с промокодом"></canvas>' +
-        '<div class="gf__btns"><button type="button" class="btn btn--sun" data-o="png">Скачать картинку</button><button type="button" class="btn gf__ghost" data-o="pdf">Скачать PDF</button><button type="button" class="btn gf__ghost" data-o="share">Поделиться</button></div>' +
-        '<p class="gf__note">Открытка собирается прямо в браузере. Отправьте её в WhatsApp, Telegram или распечатайте</p></div></div></div>';
+        '</div>';
+      var btns = '<div class="gf__btns"><button type="button" class="btn btn--sun" data-o="png">Скачать картинку</button><button type="button" class="btn gf__ghost" data-o="pdf">Скачать PDF</button><button type="button" class="btn gf__ghost" data-o="share">Поделиться</button></div>' +
+        '<p class="gf__note">Отправьте открытку получателю в WhatsApp или Telegram, или распечатайте. В PDF код можно выделить и скопировать</p>';
+      return card(picked ? 'Ваша открытка с кодом' : 'Открытка с кодом', '<p>' + (picked ? 'Открытка, которую вы выбрали, — код уже на ней. Скачайте и отправьте получателю' : 'Код уже на открытке. Выберите повод и дизайн, при желании впишите имя и скачайте') + '</p>' +
+        '<div class="gf__maker gf__maker--order" data-gift data-base="' + esc(base) + '" data-code="' + esc(o.promoCode) + '" data-term="' + esc(o.plan) + '">' +
+        '<canvas class="giftcard" width="1200" height="630" role="img" aria-label="Открытка с промокодом"></canvas>' +
+        (picked ? btns + '<details class="gf__edit"><summary>Изменить повод, дизайн или имя</summary>' + gform + '</details>' : gform + btns) +
+        '</div>', 'gift');
+    };
+    var sideHtml = function (o) {
+      var rows = [['Номер заказа', esc(o.code)], ['Подписка', esc(o.plan)], ['Сумма', nf(o.amount)]];
+      if (o.phone) rows.push(['Телефон', '<span class="nw">' + esc(o.phone) + '</span>']);
+      if (o.isGift) rows.push(['Формат', 'В подарок, с открыткой']);
+      var h = '<div class="ordr__box"><h2 class="ordr__bt">Детали заказа</h2><dl class="ordr__dl">' + rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl></div>';
+      if (o.bot && !o.telegramLinked) h += '<div class="ordr__box ordr__box--tg"><h2 class="ordr__bt">Код и напоминания в Telegram</h2><p>Бот пришлёт код, замену и напомнит, когда подписку пора продлить</p>' +
+        '<a class="btn ordr__tgb" target="_blank" rel="noopener" href="https://t.me/' + esc(o.bot) + '?start=o_' + esc(token) + '">Открыть бота</a></div>';
+      else if (o.telegramLinked) h += '<div class="ordr__box ordr__box--tg"><h2 class="ordr__bt">Telegram подключён</h2><p>Код и напоминания придут туда</p></div>';
+      h += '<p class="ordr__foot">Сохраните ссылку на эту страницу: по ней всегда видно код и статус. Вопрос по заказу — <a href="' + base + 'kontakty/">напишите в поддержку</a> и укажите номер <span class="nw">' + esc(o.code) + '</span></p>';
+      return h;
     };
     var render = function (o) {
-      var h = steps(o);
-      lead.textContent = 'Заказ ' + o.code + ' · ' + o.plan + ' · ' + nf(o.amount) + (o.isGift ? ' · в подарок' : '');
-      if (o.status === 'awaiting_payment') {
-        h += '<div class="card order__main"><p class="h3">Оплатите счёт в Kaspi</p><p>Счёт на <strong>' + nf(o.amount) + '</strong> отправлен на номер <strong>' + esc(o.phone) + '</strong>.</p>' +
-          '<ol class="order__how"><li>Откройте приложение Kaspi.kz.</li><li>Нажмите на уведомление о счёте или откройте «Платежи» → «Счета на оплату».</li><li>Оплатите — код появится здесь автоматически.</li></ol>' +
-          '<p class="small muted"><span class="spin" aria-hidden="true"></span> Ждём оплату. Счёт действует 30 минут.</p></div>';
-      } else if (o.status === 'paid' || (o.status === 'waiting_stock')) {
-        h += '<div class="card order__main"><p class="h3">Оплата получена</p><p>' + (o.status === 'waiting_stock' ? 'Готовим ' + (o.kind === 'invite' ? 'ссылку-приглашение' : 'код') + ' — пришлём сюда и в Telegram, как только будет готово. Обычно это занимает до часа в рабочее время.' : 'Выдаём код…') + '</p></div>';
-      } else if (o.status === 'delivered' && o.promoCode) {
-        h += '<div class="card order__main"><p class="h3">Ваш промокод</p><div class="order__code"><code>' + esc(o.promoCode) + '</code><button type="button" class="btn btn--sun" data-z="copy">Скопировать</button></div>' +
-          '<ol class="order__how"><li>Откройте <a href="https://plus.yandex.kz/gift" target="_blank" rel="noopener">plus.yandex.kz/gift</a> и войдите в свой Яндекс ID.</li><li>Вставьте код и нажмите «Активировать».</li></ol>' +
-          '<p class="small"><a href="' + base + 'pomoshch/aktivaciya-promokoda/">Подробная инструкция с картинками</a></p></div>';
-      } else if (o.status === 'delivered' && o.invite) {
-        h += '<div class="card order__main"><p class="h3">Ваша ссылка-приглашение</p><div class="order__code"><code>' + esc(o.invite.link) + '</code><button type="button" class="btn btn--sun" data-z="copy">Скопировать</button></div>' +
-          '<p>Откройте ссылку и примите приглашение своим Яндекс ID. Срок — до ' + new Date(o.invite.endsAt).toLocaleDateString('ru-RU') + '.</p>' +
-          '<p class="small"><a href="' + base + 'priglashenie-v-yandex-plus/kak-prinyat/">Как принять приглашение</a></p></div>';
-      } else if (o.status === 'delivered') {
-        h += '<div class="card order__main"><p class="h3">Заказ выполнен</p></div>';
-      } else if (o.status === 'manual_payment') {
-        h += '<div class="card order__main"><p class="h3">Свяжемся с вами для оплаты</p><p>Номер ' + esc(o.phone) + ' не казахстанский, поэтому счёт в Kaspi отправить нельзя. Напишем вам в рабочее время и предложим способ оплаты.</p></div>';
-      } else if (o.status === 'invoice_failed') {
-        h += '<div class="card order__main"><p class="h3">Счёт задерживается</p><p>Не получилось отправить счёт в Kaspi. Мы уже разбираемся и отправим его повторно — обновлять страницу не нужно.</p></div>';
-      } else if (o.status === 'cancelled' || o.status === 'refunded') {
-        h += '<div class="card order__main"><p class="h3">' + esc(o.statusText) + '</p><p>Если это ошибка — напишите в <a href="' + base + 'kontakty/">поддержку</a> и укажите номер заказа ' + esc(o.code) + '.</p></div>';
-      }
+      var st = o.status, nf404 = o.canResend && o.invoice && o.invoice.clientNotFound, h = '', t = 'Ваш заказ', l = '', bar = barHtml(o);
       if (o.canResend) {
-        var nf404 = o.invoice && o.invoice.clientNotFound;
-        h += '<div class="card order__main"><p class="h3">' + (nf404 ? 'Номер не найден в Kaspi' : 'Счёт не оплачен вовремя') + '</p>' +
-          '<p>' + (nf404 ? 'На номере ' + esc(o.phone) + ' нет Kaspi. Укажите номер, на котором установлено приложение Kaspi.kz.' : 'Счёт истёк. Отправим новый — оплатите его в течение 30 минут.') + '</p>' +
-          '<form id="resend-form" class="row">' + (nf404 ? '<input type="tel" name="phone" class="inp" placeholder="+7 7__ ___ __ __" required>' : '') +
-          '<button class="btn btn--sun" type="submit">Отправить счёт заново</button></form><p class="dlg__err" role="alert" hidden></p></div>';
+        t = nf404 ? 'Номер не найден в Kaspi' : 'Счёт истёк';
+        l = nf404 ? 'На номере <span class="nw">' + esc(o.phone) + '</span> нет Kaspi. Укажите номер, на котором установлено приложение Kaspi.kz' : 'Счёт действовал 30 минут. Отправим новый — оплатите его в приложении Kaspi.kz';
+        h += card(nf404 ? 'Укажите другой номер' : 'Отправим новый счёт',
+          '<form id="resend-form" class="ordr__rf">' + (nf404 ? '<input type="tel" name="phone" class="inp" placeholder="+7 7__ ___ __ __" required aria-label="Номер с Kaspi">' : '') +
+          '<button class="btn btn--sun" type="submit">Отправить счёт заново</button></form><p class="dlg__err" role="alert" hidden></p>', '', bar);
+      } else if (st === 'awaiting_payment') {
+        t = 'Оплатите счёт в Kaspi';
+        l = 'Счёт на <b>' + nf(o.amount) + '</b> отправлен на номер <span class="nw">' + esc(o.phone) + '</span>. Код появится здесь сразу после оплаты';
+        h += card('Как оплатить', how(['Откройте приложение Kaspi.kz', 'Нажмите на уведомление о счёте или откройте «Платежи» → «Счета на оплату»', 'Оплатите — страница обновится сама']) + wait('Ждём оплату · счёт действует 30 минут'), '', bar);
+      } else if (st === 'paid' || st === 'waiting_stock') {
+        var ws = st === 'waiting_stock', what = o.kind === 'invite' ? 'ссылку-приглашение' : 'код';
+        t = 'Оплата получена';
+        l = ws ? 'Готовим ' + what + ': обычно это занимает до часа в рабочее время' : 'Выдаём ' + what + ', это займёт несколько секунд';
+        h += card(ws ? 'Готовим ваш ' + (o.kind === 'invite' ? 'доступ' : 'код') : 'Выдаём код',
+          '<p>' + (ws ? 'Пришлём сюда и в Telegram, как только будет готово. Деньги уже у нас, заказ не потеряется' : 'Страницу обновлять не нужно') + '</p>' + wait(ws ? 'Готовим, до часа в рабочее время' : 'Секунду…'), '', bar);
+      } else if (st === 'delivered' && o.promoCode) {
+        t = o.isGift ? 'Подарок готов' : 'Ваш промокод готов';
+        l = o.isGift ? (store.get('pm_gift_' + token) ? 'Код уже на открытке, которую вы выбрали: скачайте её и отправьте получателю' : 'Код уже на открытке: выберите дизайн, скачайте и отправьте получателю') : 'Скопируйте код и активируйте его на plus.yandex.kz/gift в своём Яндекс ID';
+        h += card('Промокод', codeBox(o.promoCode) +
+          how(['Откройте <a href="https://plus.yandex.kz/gift" target="_blank" rel="noopener">plus.yandex.kz/gift</a> и войдите в свой Яндекс ID', 'Вставьте код и нажмите «Активировать»']) +
+          '<a class="ordr__more" href="' + base + 'pomoshch/aktivaciya-promokoda/">Подробная инструкция с картинками →</a>', 'code', bar);
+      } else if (st === 'delivered' && o.invite) {
+        t = 'Ссылка-приглашение готова';
+        l = 'Откройте ссылку и примите приглашение своим Яндекс ID. Срок — до ' + new Date(o.invite.endsAt).toLocaleDateString('ru-RU');
+        h += card('Ссылка-приглашение', codeBox(o.invite.link) + '<a class="ordr__more" href="' + base + 'priglashenie-v-yandex-plus/kak-prinyat/">Как принять приглашение →</a>', 'code', bar);
+      } else if (st === 'delivered') {
+        t = 'Заказ выполнен';
+        h += card('Заказ выполнен', '<p>Если что-то не так — напишите в <a href="' + base + 'kontakty/">поддержку</a></p>', '', bar);
+      } else if (st === 'manual_payment') {
+        t = 'Свяжемся для оплаты';
+        l = 'Номер <span class="nw">' + esc(o.phone) + '</span> не казахстанский, поэтому счёт в Kaspi отправить нельзя';
+        h += card('Предложим способ оплаты', '<p>Напишем вам в рабочее время. Чтобы ответ пришёл быстрее, подключите Telegram ниже</p>', '', bar);
+      } else if (st === 'invoice_failed') {
+        t = 'Счёт задерживается';
+        l = 'Не получилось отправить счёт в Kaspi. Мы уже разбираемся';
+        h += card('Отправим счёт повторно', '<p>Обновлять страницу не нужно: как только счёт уйдёт, здесь появится инструкция по оплате</p>' + wait('Отправляем счёт'), '', bar);
+      } else if (st === 'cancelled' || st === 'refunded') {
+        t = o.statusText || 'Заказ отменён';
+        l = 'Заказ <span class="nw">' + esc(o.code) + '</span> закрыт';
+        h += card('Если это ошибка, напишите нам', '<p>Укажите номер заказа <span class="nw">' + esc(o.code) + '</span> — разберёмся</p><div class="ordr__btns"><a class="btn btn--sun" href="' + base + 'kontakty/">Написать в поддержку</a><a class="btn gf__ghost" href="' + base + 'tarify/">Оформить новый заказ</a></div>', '', bar);
       }
-      h += giftBlock(o) + tgBlock(o) + ticketBlock(o);
-      h += '<p class="small muted">Сохраните эту страницу — по ней всегда видно код и статус. Вопрос по заказу: <a href="' + base + 'kontakty/">поддержка</a>, номер заказа ' + esc(o.code) + '.</p>';
+      h += giftBlock(o) + ticketBlock(o);
       var state = JSON.stringify(o);
       if (state === lastState) return;
       lastState = state;
+      title.textContent = t;
+      title.classList.toggle('is-bad', !!(o.canResend || st === 'manual_payment'));
+      lead.innerHTML = l || esc(o.plan) + ' · ' + nf(o.amount);
+      chip.hidden = false; chip.textContent = 'Заказ ' + o.code + (o.isGift ? ' · в подарок' : '');
       body.innerHTML = h;
+      side.innerHTML = sideHtml(o);
       bindOrder(o);
     };
     var bindOrder = function (o) {
       $$('[data-gift]', body).forEach(window.pmGiftCard);
       var copy = $('[data-z=copy]', body);
       if (copy) copy.addEventListener('click', function () {
-        var t = $('.order__code code', body).textContent;
+        var t = $('[data-z=code]', body).textContent;
         (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { copy.textContent = 'Скопировано'; }, function () { copy.textContent = 'Выделите и скопируйте'; });
       });
       var rf = $('#resend-form', body);
@@ -450,20 +537,23 @@
       designs: [['violet', 'gift'], ['violet', 'alice'], ['pink', 'robot'], ['sun', 'gift'], ['night', 'robot'], ['sun', 'alice']] }
   };
   /* PDF из JPEG без библиотек: одна страница с картинкой */
-  var jpegToPdf = function (dataUrl, w, h) {
+  var jpegToPdf = function (dataUrl, w, h, txt) {
     var bin = atob(dataUrl.split(',')[1]), pw = 842, ph = Math.round(842 * h / w), parts = [], off = [], len = 0;
     var add = function (s) { parts.push(s); len += s.length; };
     var obj = function (n, body) { off[n] = len; add(n + ' 0 obj\n' + body + '\nendobj\n'); };
     add('%PDF-1.4\n');
     obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
     obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-    obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+    obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im0 4 0 R >>' + (txt ? ' /Font << /F1 6 0 R >>' : '') + ' >> /Contents 5 0 R >>');
     obj(4, '<< /Type /XObject /Subtype /Image /Width ' + w + ' /Height ' + h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + bin.length + ' >>\nstream\n' + bin + '\nendstream');
-    var cs = 'q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im0 Do Q';
+    var cs = 'q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im0 Do Q', k = pw / w, last = txt ? 6 : 5;
+    /* текст поверх картинки, невидимый (режим 3): виден на открытке как картинка, а выделяется и копируется как текст */
+    if (txt) cs += ' BT 3 Tr /F1 ' + (txt.size * k).toFixed(2) + ' Tf ' + (txt.x * k).toFixed(2) + ' ' + (ph - txt.y * k).toFixed(2) + ' Td (' + txt.s.replace(/[()\\]/g, '\\$&') + ') Tj ET';
     obj(5, '<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream');
-    var xref = len, x = 'xref\n0 6\n0000000000 65535 f \n';
-    for (var n = 1; n <= 5; n++) x += ('000000000' + off[n]).slice(-10) + ' 00000 n \n';
-    add(x + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
+    if (txt) obj(6, '<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold >>');
+    var xref = len, x = 'xref\n0 ' + (last + 1) + '\n0000000000 65535 f \n';
+    for (var n = 1; n <= last; n++) x += ('000000000' + off[n]).slice(-10) + ' 00000 n \n';
+    add(x + 'trailer\n<< /Size ' + (last + 1) + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF');
     var s = parts.join(''), u = new Uint8Array(s.length);
     for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i) & 255;
     return new Blob([u], { type: 'application/pdf' });
@@ -573,7 +663,7 @@
     var save = function (href, name) { var a = document.createElement('a'); a.download = name; a.href = href; document.body.appendChild(a); a.click(); a.remove(); };
     var png = $('[data-o=png]', box), pdf = $('[data-o=pdf]', box), share = $('[data-o=share]', box);
     if (png) png.addEventListener('click', function () { save(c.toDataURL('image/png'), file('png')); });
-    if (pdf) pdf.addEventListener('click', function () { var u = URL.createObjectURL(jpegToPdf(c.toDataURL('image/jpeg', .92), W, H)); save(u, file('pdf')); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); });
+    if (pdf) pdf.addEventListener('click', function () { var u = URL.createObjectURL(jpegToPdf(c.toDataURL('image/jpeg', .92), W, H, demo ? null : { s: code, x: 96, y: 502, size: 29 })); save(u, file('pdf')); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); });
     if (share) {
       if (!navigator.canShare) share.hidden = true;
       share.addEventListener('click', function () {
