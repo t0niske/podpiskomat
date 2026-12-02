@@ -2485,3 +2485,28 @@ dialog.od::-webkit-scrollbar { display: none; width: 0; height: 0; }
   .home .menu-ico { width: 32px; height: 32px; }
   html.menu-open .menu-ico { display: none; }
 }
+
+/* документы: оферта и политика */
+.lg { max-width: var(--home-w); margin: 0 auto; padding: 8px var(--home-pad) 64px; }
+.lg__in { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; align-items: start; }
+.lg__toc { position: sticky; top: 96px; padding: 20px 22px; border-radius: 24px; background: #fff; box-shadow: 0 10px 30px rgba(11,27,63,.06); }
+.lg__toc p { margin: 0 0 10px; color: var(--muted); font: 800 12.5px/1 var(--f-hero); letter-spacing: .06em; text-transform: uppercase; }
+.lg__toc ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14.5px; line-height: 1.35; }
+.lg__toc a { color: var(--ink); text-decoration: none; } .lg__toc a:hover { color: #6D3BE0; }
+.lg__doc { max-width: 760px; padding: 32px 36px; border-radius: 28px; background: #fff; box-shadow: 0 10px 30px rgba(11,27,63,.06); }
+.lg__sec + .lg__sec { margin-top: 28px; padding-top: 24px; border-top: 1px solid #EFEBF8; }
+.lg__sec { scroll-margin-top: 96px; }
+.lg__h2 { margin: 0 0 12px; font: 800 22px/1.25 var(--f-hero); color: var(--ink); letter-spacing: -.01em; }
+.lg__h2 span { color: #8341EF; }
+.lg__doc p { margin: 10px 0 0; color: var(--ink); font-size: 16px; line-height: 1.6; }
+.lg__doc ul { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 6px; color: var(--ink); font-size: 16px; line-height: 1.55; }
+@media (max-width: 900px) {
+  .lg__in { grid-template-columns: 1fr; gap: 16px; }
+  .lg__toc { position: static; }
+  .lg__doc { padding: 22px 18px; border-radius: 22px; }
+  .lg__h2 { font-size: 19px; }
+  .lg__doc p, .lg__doc ul { font-size: 15.5px; }
+}
+/* строка согласия под кнопкой оплаты */
+.od__legal { margin: 10px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; text-align: center; }
+.od__legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
