@@ -2556,3 +2556,13 @@ dialog.od::-webkit-scrollbar { display: none; width: 0; height: 0; }
 .ordr__save { width: 100%; background: #5B3BF0; color: #fff; }
 .ordr__save:hover { background: #4B2FD8; color: #fff; }
 .ordr__qrsteps b { font-weight: 700; color: #C2362F; }
+
+/* окно заказа на компьютере: две колонки, всё видно без прокрутки */
+.od__main, .od__side { display: contents; }
+@media (min-width: 900px) {
+  dialog.od { max-width: 880px; }
+  .od__form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 36px; align-items: start; }
+  .od__main, .od__side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+  .od__side { align-self: stretch; justify-content: center; padding: 22px; border-radius: 24px; background: #F8F6FF; margin-top: 46px; }
+  .od--picked .od__head { margin-bottom: 0; }
+}

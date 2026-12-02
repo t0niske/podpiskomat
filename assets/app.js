@@ -221,6 +221,7 @@
     return attempt(0).then(function (res) {
       if (!res.ok || !res.j.token) throw new Error(res.j.error || FAIL);
       store.set('pm_phone', o.phone);
+      if (o.pay && o.pay !== 'kaspi') store.set('pm_pay_' + res.j.token, o.pay);
       var list = store.get('pm_orders') || []; if (list[0] !== res.j.token) list.unshift(res.j.token); store.set('pm_orders', list.slice(0, 10));
       if (o.gift && store.get('pm_gift_sel')) store.set('pm_gift_' + res.j.token, store.get('pm_gift_sel'));
       location.href = base + 'zakaz/#' + res.j.token;
@@ -338,8 +339,11 @@
     };
     /* Рассрочка Kaspi 0-0-12: оплата по QR. Поля payMethod / qr / installmentMin присылает сервер; старый сервер их не шлёт — тогда блоков нет */
     /* bank_qr — тот же QR Kaspi на любую сумму для оплаты из приложения другого банка */
-    var isBank = function (o) { return o.payMethod === 'bank_qr'; };
-    var isQr = function (o) { return o.payMethod === 'kaspi_qr' || isBank(o); };
+    var pending = function (o) { return o.status === 'new' && !!o.invoicing; };
+    var wantPay = function (o) { return pending(o) ? store.get('pm_pay_' + token) : null; };
+    var isBank = function (o) { return o.payMethod === 'bank_qr' || wantPay(o) === 'card'; };
+    var isQr = function (o) { return o.payMethod === 'kaspi_qr' || isBank(o) || wantPay(o) === 'installment'; };
+    var canRe = function (o) { return !!o.canResend && !pending(o); };
     var qrExpired = function (o) { return isQr(o) && o.status === 'awaiting_payment' && !(o.qr && o.qr.live); };
     var canInst = function (o) { return !isQr(o) && !!o.installmentMin && o.amount >= o.installmentMin; };
     var canBank = function (o) { return !isQr(o) && !!o.installmentMin; };  /* installmentMin есть только у нового сервера, умеющего QR */
@@ -383,11 +387,11 @@
     var stepsOf = function (o) {
       var st = o.status, paid = ['paid', 'waiting_stock', 'delivered'].indexOf(st) >= 0, sent = st !== 'new' && st !== 'manual_payment';
       var qrp = isQr(o), qrDead = qrExpired(o);
-      var nf404 = o.canResend && o.invoice && o.invoice.clientNotFound, s = [
+      var nf404 = canRe(o) && o.invoice && o.invoice.clientNotFound, s = [
         ['Оформление', '', 'done'],
-        qrp ? [isBank(o) ? 'QR для оплаты' : 'QR для рассрочки', '', sent ? 'done' : 'now'] :
+        qrp ? [isBank(o) ? 'QR для оплаты' : 'QR для рассрочки', '', sent && st !== 'invoice_failed' ? 'done' : 'now'] :
         ['Счёт в Kaspi', nf404 ? 'номер не найден' : st === 'manual_payment' ? 'нужен другой способ' : '', nf404 || st === 'manual_payment' ? 'bad' : st === 'invoice_failed' ? 'now' : sent ? 'done' : 'now'],
-        ['Оплата', qrDead ? 'QR истёк' : o.canResend && !nf404 ? 'счёт истёк' : '', paid ? 'done' : qrDead || (o.canResend && !nf404) ? 'bad' : st === 'awaiting_payment' ? 'now' : ''],
+        ['Оплата', qrDead ? 'QR истёк' : canRe(o) && !nf404 ? 'счёт истёк' : '', paid ? 'done' : qrDead || (canRe(o) && !nf404) ? 'bad' : st === 'awaiting_payment' ? 'now' : ''],
         [o.kind === 'invite' ? 'Ссылка выдана' : 'Код выдан', '', st === 'delivered' ? 'done' : paid ? 'now' : '']
       ];
       if (st === 'cancelled' || st === 'refunded') s.forEach(function (x, i) { if (i && x[2] !== 'done') x[2] = ''; });
@@ -448,7 +452,7 @@
       return h;
     };
     var render = function (o) {
-      var st = o.status, nf404 = o.canResend && o.invoice && o.invoice.clientNotFound, h = '', t = 'Ваш заказ', l = '', bar = barHtml(o);
+      var st = o.status, nf404 = canRe(o) && o.invoice && o.invoice.clientNotFound, h = '', t = 'Ваш заказ', l = '', bar = barHtml(o);
       var inst12 = '<span class="nw">' + nf(o.amount / 12) + ' × 12</span> месяцев';
       var bk = isBank(o);
       if (isQr(o) && st === 'new') {
@@ -465,7 +469,7 @@
         t = 'QR истёк';
         l = 'QR для оплаты' + (bk ? '' : ' в рассрочку') + ' больше не действует. Создадим новый — сумма та же, <b>' + nf(o.amount) + '</b>';
         h += card('Создадим новый QR', '<div class="ordr__btns"><button type="button" class="btn btn--sun" data-z="newqr"' + (bk ? ' data-purpose="bank"' : '') + '>Новый QR</button></div><p class="dlg__err" role="alert" hidden></p>', '', bar);
-      } else if (o.canResend) {
+      } else if (canRe(o)) {
         t = nf404 ? 'Номер не найден в Kaspi' : 'Счёт истёк';
         l = nf404 ? 'На номере <span class="nw">' + esc(o.phone) + '</span> нет Kaspi. Укажите номер, на котором установлено приложение Kaspi.kz' : 'Счёт действовал 30 минут. Отправим новый — оплатите его в приложении Kaspi.kz';
         h += card(nf404 ? 'Укажите другой номер' : 'Отправим новый счёт',
@@ -504,9 +508,15 @@
         l = 'Номер <span class="nw">' + esc(o.phone) + '</span> не казахстанский, поэтому счёт в Kaspi отправить нельзя';
         h += card('Предложим способ оплаты', '<p>Напишем вам в рабочее время. Чтобы ответ пришёл быстрее, подключите Telegram ниже</p>', '', bar);
       } else if (st === 'invoice_failed') {
+        if (isQr(o)) {
+          t = 'QR задерживается';
+          l = 'Не получилось создать QR в Kaspi. Мы уже разбираемся';
+          h += card('Создадим QR повторно', '<p>Обновлять страницу не нужно: как только QR будет готов, здесь появится инструкция по оплате</p>' + wait('Создаём QR'), '', bar);
+        } else {
         t = 'Счёт задерживается';
         l = 'Не получилось отправить счёт в Kaspi. Мы уже разбираемся';
         h += card('Отправим счёт повторно', '<p>Обновлять страницу не нужно: как только счёт уйдёт, здесь появится инструкция по оплате</p>' + wait('Отправляем счёт'), '', bar);
+        }
       } else if (st === 'cancelled' || st === 'refunded') {
         t = o.statusText || 'Заказ отменён';
         l = 'Заказ <span class="nw">' + esc(o.code) + '</span> закрыт';
@@ -517,7 +527,7 @@
       if (state === lastState) return;
       lastState = state;
       title.textContent = t;
-      title.classList.toggle('is-bad', !!(o.canResend || st === 'manual_payment' || qrExpired(o)));
+      title.classList.toggle('is-bad', !!(canRe(o) || st === 'manual_payment' || qrExpired(o)));
       lead.innerHTML = l || esc(o.plan) + ' · ' + nf(o.amount);
       chip.hidden = false; chip.textContent = 'Заказ ' + o.code + (o.isGift ? ' · в подарок' : '');
       body.innerHTML = h;
