@@ -2510,3 +2510,49 @@ dialog.od::-webkit-scrollbar { display: none; width: 0; height: 0; }
 /* строка согласия под кнопкой оплаты */
 .od__legal { margin: 10px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.4; text-align: center; }
 .od__legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* тарифы табами: широкий экран — карточка на всю ширину, список в две колонки, справа без пустоты */
+@media (min-width: 1200px) {
+  .tbx__card { width: 100%; grid-template-columns: auto auto auto minmax(0, 1fr);
+    grid-template-areas: "head title title title" "head list list list" "head ins ins ins" "head buy more ." "head guar guar guar"; }
+  .tbx__head { margin-right: 72px; }
+  .tbx__list { grid-template-columns: max-content minmax(0, 1fr); grid-template-rows: repeat(3, auto); grid-auto-flow: column; column-gap: 56px; row-gap: 14px; }
+}
+
+/* «Полезное»: таблицы в карточке */
+.ut { overflow-x: auto; border-radius: 24px; background: #fff; box-shadow: 0 10px 30px rgba(11,27,63,.06); }
+.ut table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.ut th, .ut td { padding: 14px 20px; text-align: left; font-size: 16px; line-height: 1.4; border-bottom: 1px solid #EFEBF8; vertical-align: top; }
+.ut thead th { color: var(--muted); font: 700 12.5px/1.2 var(--f-text); text-transform: uppercase; letter-spacing: .05em; background: #FAF8FF; white-space: nowrap; }
+.ut tbody th { font: 700 16px/1.35 var(--f-hero); color: var(--ink); white-space: nowrap; }
+.ut tbody th a { color: var(--ink); text-decoration: none; } .ut tbody th a:hover { color: #6D3BE0; }
+.ut td { color: var(--ink); }
+.ut tr.is-cur th, .ut tr.is-cur td { background: #F3EEFF; }
+.ut tr:last-child th, .ut tr:last-child td { border-bottom: 0; }
+.ut__note { margin: 12px 4px 0; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+.ut__note a { color: #6D3BE0; }
+.ut__quiz { max-width: 760px; padding: 26px 28px; border-radius: 28px; background: #fff; box-shadow: 0 10px 30px rgba(11,27,63,.06); }
+@media (max-width: 760px) {
+  .ut { border-radius: 20px; }
+  .ut th, .ut td { padding: 12px 12px; font-size: 14.5px; }
+  .ut thead th { font-size: 11px; letter-spacing: .03em; }
+  .ut tbody th { font-size: 14.5px; white-space: normal; }
+  .ut__quiz { padding: 18px 16px; border-radius: 22px; }
+  .ut table { table-layout: fixed; }
+  .ut th, .ut td, .ut thead th, .ut tbody th { white-space: normal; }
+  .ut--stack table, .ut--stack tbody, .ut--stack tr, .ut--stack th, .ut--stack td { display: block; width: auto; }
+  .ut--stack thead { display: none; }
+  .ut--stack tr { padding: 14px 16px; border-bottom: 1px solid #EFEBF8; }
+  .ut--stack tr:last-child { border-bottom: 0; }
+  .ut--stack tbody th { padding: 0 0 6px; border: 0; font-size: 15.5px; }
+  .ut--stack td { display: flex; gap: 12px; padding: 3px 0; border: 0; font-size: 14.5px; }
+  .ut--stack td::before { content: attr(data-label); flex: none; width: 92px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .ut--stack tr.is-cur { background: #F3EEFF; } .ut--stack tr.is-cur th, .ut--stack tr.is-cur td { background: none; }
+  .ut--hide4 th:nth-child(4), .ut--hide4 td:nth-child(4) { display: none; }
+  .ut--hide4 tbody th { white-space: nowrap; }
+}
+
+/* оплата картой другого банка по QR */
+.ordr__save { width: 100%; background: #5B3BF0; color: #fff; }
+.ordr__save:hover { background: #4B2FD8; color: #fff; }
+.ordr__qrsteps b { font-weight: 700; color: #C2362F; }
