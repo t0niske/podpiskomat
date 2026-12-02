@@ -115,7 +115,9 @@
       $$('[data-ppm="' + c + '"]').forEach(function (e) { e.textContent = nf(pm); });
       $$('.od__term[data-plan="' + c + '"]').forEach(function (b) { b.setAttribute('data-price', nf(price)); b.setAttribute('data-pm', nf(pm) + ' в месяц'); });
       $$('[data-buy][data-plan="' + c + '"][data-price]').forEach(function (b) { b.setAttribute('data-price', nf(price)); });
+      $$('[data-tbp="' + c + '"]').forEach(function (b) { b.setAttribute('data-price', price); });
     });
+    if (window.pmTabsSync) window.pmTabsSync();
     if (form && dlg && dlg.open) { syncTerms(); setPicked(form.classList.contains('od--picked')); }
   };
   /* Подстраховка цен: в HTML — цены на момент сборки; свежие из /api/plans ждём не дольше 2 с и запоминаем с датой;
@@ -262,6 +264,54 @@
         .catch(function (x) { showErr(err, x.message); btn.disabled = false; btn.innerHTML = btnHtml; });
     });
   }
+
+  /* Тарифы на телефоне: табы сроков. Цены берём из data-price табов (их обновляет applyPrices из админки) */
+  $$('.tbx').forEach(function (box) {
+    var one = +box.getAttribute('data-one'), instMin = +box.getAttribute('data-instmin'), gift = box.getAttribute('data-tbgift') === '1';
+    var tabs = $$('[role=tab]', box), cur = null;
+    var MW = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+    var pl = function (m) { var a = m % 10, b = m % 100; return a === 1 && b !== 11 ? 'месяц' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'месяца' : 'месяцев'; };
+    var all = function (k) { return $$('[data-k=' + k + ']', box); };
+    var txt = function (k, v) { all(k).forEach(function (e) { e.textContent = v; }); };
+    var vis = function (k, on) { all(k).forEach(function (e) { e.hidden = !on; }); };
+    var pick = function (m, focus) {
+      var t = tabs.filter(function (x) { return x.getAttribute('data-m') === String(m); })[0];
+      if (!t) return false;
+      cur = t;
+      tabs.forEach(function (x) { var on = x === t; x.setAttribute('aria-selected', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1; });
+      if (focus) t.focus();
+      var mm = +m, price = +t.getAttribute('data-price'), old = one * mm, save = old - price, pct = Math.round(save * 100 / old), hit = t.getAttribute('data-hit') === '1';
+      var term = mm + ' ' + pl(mm), until = new Date(); until.setMonth(until.getMonth() + mm);
+      txt('p', nf(price)); txt('pm', nf(price / mm)); txt('save', nf(save)); txt('ipm', nf(price / 12));
+      txt('until', until.getDate() + ' ' + MW[until.getMonth()] + ' ' + until.getFullYear());
+      txt('buy', (gift ? 'Подарить ' : 'Купить ') + term + ' за ' + nf(price));
+      txt('title', 'Яндекс Плюс на ' + term);
+      txt('tag', hit ? 'Хит · выгода ' + pct + '%' : pct >= 5 ? 'Выгода ' + pct + '%' : '');
+      vis('tag', hit || pct >= 5); vis('savebox', pct >= 5); vis('insbox', price >= instMin); vis('untilbox', true);
+      all('more').forEach(function (a) { a.href = t.getAttribute('data-href'); a.textContent = 'Подробнее о сроке ' + term + ' →'; });
+      all('img').forEach(function (i) { i.src = i.src.replace(/plan-\d+\.webp/, 'plan-' + mm + '.webp'); });
+      var b = $('[data-buy]', box);
+      if (b) { b.setAttribute('data-plan', 'p' + mm); b.setAttribute('data-price', nf(price)); b.setAttribute('data-buy', (gift ? 'Подарок: промокод' : 'Промокод') + ' Яндекс Плюс на ' + term); }
+      return true;
+    };
+    tabs.forEach(function (t) {
+      var i = t.querySelector('i'), m = +t.getAttribute('data-m');
+      t.addEventListener('click', function () { pick(m); });
+      t.addEventListener('keydown', function (e) {
+        var k = tabs.indexOf(t), n = e.key === 'ArrowRight' ? k + 1 : e.key === 'ArrowLeft' ? k - 1 : -1;
+        if (n >= 0 && n < tabs.length) { e.preventDefault(); pick(tabs[n].getAttribute('data-m'), true); }
+      });
+    });
+    var sync = function () {
+      tabs.forEach(function (t) {
+        var m = +t.getAttribute('data-m'), pct = Math.round((one * m - +t.getAttribute('data-price')) * 100 / (one * m)), i = t.querySelector('i');
+        if (i) { i.textContent = '−' + pct + '%'; i.hidden = pct < 5; }
+      });
+      if (cur) pick(cur.getAttribute('data-m'));
+    };
+    window.pmTabsSync = sync; window.pmTabsPick = function (m) { return pick(m); };
+    pick((tabs.filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0] || tabs[0]).getAttribute('data-m'));
+  });
 
   /* Связь только через чат-помощника: кнопки с data-chat открывают его (chat.js даёт window.pmChatOpen) */
   document.addEventListener('click', function (e) {
@@ -903,7 +953,7 @@
   }
 
   /* Тарифы: стрелки листают слайдер на две карточки */
-  var pl = $('.pl');
+  var pl = $$('.pl').filter(function (x) { return $('.pl__track', x); })[0];
   if (pl) {
     var plTrack = $('.pl__track', pl), plArrows = $$('.pl__arr', pl);
     var plStep = function () { var c = $('.pl__card', plTrack); return c ? c.getBoundingClientRect().width + 20 : 300; };
@@ -955,6 +1005,10 @@
   });
   /* меню «Тарифы»: прокрутить к блоку тарифов и показать карточку выбранного срока */
   var goTarif = function (id, instant) {
+    var tbx = $('#kupit .tbx');
+    if (tbx && tbx.offsetParent && id && id.indexOf('tarif-') === 0 && window.pmTabsPick && window.pmTabsPick(id.slice(6))) {
+      var sec0 = $('#kupit'); window.scrollTo({ top: sec0.getBoundingClientRect().top + window.pageYOffset - 76, behavior: instant ? 'auto' : 'smooth' }); return true;
+    }
     var card = id && document.getElementById(id), track = card && card.parentElement, sec = $('#kupit');
     if (!card || !sec || id.indexOf('tarif-') !== 0) return false;
     track.scrollLeft = Math.max(0, card.offsetLeft - track.offsetLeft - (track.clientWidth - card.offsetWidth) / 2);
