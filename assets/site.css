@@ -2458,3 +2458,30 @@ dialog.od::-webkit-scrollbar { display: none; width: 0; height: 0; }
   .tbx__price { font-size: 46px; }
   .tbx__meta a { margin: 10px 0 0; }
 }
+
+/* страница заказа: оплата по QR (рассрочка Kaspi 0-0-12) */
+.ordr__card--qr .ordr__wait { align-self: center; }
+.ordr__qr { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.ordr__kaspi { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; background: #F14635; color: #fff; }
+.ordr__kaspi:hover { background: #D93A2A; color: #fff; }
+.ordr__kaspi img { flex: none; border-radius: 7px; }
+.ordr__qrimg { margin: 0; padding: 14px; border-radius: 22px; background: #fff; border: 1.5px solid #ECE8F6; }
+.ordr__qrimg img { display: block; width: 220px; height: 220px; }
+.ordr__qrh { margin: 0; max-width: 40ch; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+.ordr__qrsteps { align-self: stretch; text-align: left; }
+@media (min-width: 761px) { .ordr__qrsteps { align-self: center; } }
+@media (max-width: 760px) { .ordr__d { display: none; } }
+@media (min-width: 761px) { .ordr__m { display: none !important; } }
+/* окно заказа: тот же индикатор шагов, что на странице заказа */
+.od__bar { margin: 2px 0 2px; }
+
+/* меню: бургер на всех страницах */
+.menu-ico { fill: none; }
+@media (max-width: 1000px) {
+  .menu-btn { position: relative; align-items: center; justify-content: center; padding: 9px; }
+  .menu-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .menu-ico { display: block; width: 26px; height: 26px; }
+  .home .menu-btn { padding: 6px; }
+  .home .menu-ico { width: 32px; height: 32px; }
+  html.menu-open .menu-ico { display: none; }
+}

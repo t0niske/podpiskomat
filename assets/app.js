@@ -259,7 +259,7 @@
       if (form.consent && !form.consent.checked) return showErr(err, 'Отметьте согласие с офертой.');
       showErr(err, '');
       var pay = btn.getAttribute('data-pay') || 'kaspi';
-      btn.disabled = true; btn.textContent = pay === 'card' ? 'Готовим оплату…' : pay === 'installment' ? 'Оформляем рассрочку…' : 'Отправляем счёт…';
+      btn.setAttribute('data-idle', btnHtml); btn.disabled = true; btn.textContent = pay === 'card' ? 'Готовим оплату…' : pay === 'installment' ? 'Оформляем рассрочку…' : 'Отправляем счёт…';
       window.pmCreateOrder({ plan: planSel.value, phone: digits, gift: form.gift.checked, pay: pay, consent: form.consent ? form.consent.checked : undefined }, form.getAttribute('data-base'))
         .catch(function (x) { showErr(err, x.message); btn.disabled = false; btn.innerHTML = btnHtml; });
     });
@@ -313,6 +313,11 @@
     pick((tabs.filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0] || tabs[0]).getAttribute('data-m'));
   });
 
+  /* Назад со страницы заказа: браузер достаёт страницу из кэша вместе с кнопкой «Отправляем счёт…». Возвращаем кнопкам обычный вид */
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    $$('[data-idle]').forEach(function (b) { b.innerHTML = b.getAttribute('data-idle'); b.disabled = false; b.removeAttribute('data-idle'); });
+  });
   /* Связь только через чат-помощника: кнопки с data-chat открывают его (chat.js даёт window.pmChatOpen) */
   document.addEventListener('click', function (e) {
     var a = e.target.closest('[data-chat]');
@@ -331,13 +336,38 @@
     var api = function (path, opts) {
       return fetch('/api/orders/' + encodeURIComponent(token) + path, opts).then(function (r) { return r.json().catch(function () { return { error: 'Сервер заказов недоступен' }; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'Ошибка'); return j; }); });
     };
+    /* Рассрочка Kaspi 0-0-12: оплата по QR. Поля payMethod / qr / installmentMin присылает сервер; старый сервер их не шлёт — тогда блоков нет */
+    var isQr = function (o) { return o.payMethod === 'kaspi_qr'; };
+    var qrExpired = function (o) { return isQr(o) && o.status === 'awaiting_payment' && !(o.qr && o.qr.live); };
+    var canInst = function (o) { return !isQr(o) && !!o.installmentMin && o.amount >= o.installmentMin; };
+    var qrUntil = function (o) {
+      var d = o.qr && o.qr.expiresAt ? new Date(o.qr.expiresAt) : null;
+      if (!d || isNaN(d)) return '';
+      var hm = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      return new Date().toDateString() === d.toDateString() ? 'до ' + hm : 'до ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }).replace(' ', ' ') + ', ' + hm;
+    };
+    var qrBlock = function (o) {
+      var src = '/api/orders/' + encodeURIComponent(token) + '/qr.svg?v=' + encodeURIComponent(o.qr.expiresAt || '');
+      return '<div class="ordr__qr">' +
+        '<a class="btn ordr__kaspi ordr__m" href="' + esc(o.qr.payUrl) + '" rel="noopener"><img src="' + esc(base) + 'assets/brand/kaspi.png" width="26" height="26" alt="">Оплатить в Kaspi</a>' +
+        '<figure class="ordr__qrimg"><img src="' + src + '" width="220" height="220" alt="QR-код для оплаты в Kaspi"></figure>' +
+        '<ol class="ordr__how ordr__qrsteps ordr__m"><li><span>Нажмите «Оплатить в Kaspi» — откроется приложение Kaspi.kz с&nbsp;этой суммой</span></li><li><span>Выберите «Рассрочка 0‑0‑12»</span></li><li><span>Подтвердите оплату — код&nbsp;появится на&nbsp;этой странице</span></li></ol>' +
+        '<ol class="ordr__how ordr__qrsteps ordr__d"><li><span>Откройте приложение Kaspi.kz на&nbsp;телефоне и нажмите «Kaspi QR»</span></li><li><span>Наведите камеру на&nbsp;этот код</span></li><li><span>Выберите «Рассрочка 0‑0‑12» и подтвердите оплату</span></li><li><span>Код появится на&nbsp;этой странице, обновлять её не нужно</span></li></ol></div>';
+    };
+    var instOffer = function (o) {
+      if (!canInst(o) || o.status !== 'awaiting_payment') return '';
+      return card('Удобнее в рассрочку?', '<p>Можно оплатить в рассрочку Kaspi 0‑0‑12: <b class="nw">' + nf(o.amount / 12) + ' × 12</b> месяцев, без переплаты. Счёт на номер отменим, вместо него будет QR</p>' +
+        '<div class="ordr__btns"><button type="button" class="btn btn--sun" data-z="toqr">Оплатить в рассрочку</button></div><p class="dlg__err" role="alert" hidden></p>');
+    };
     /* шаги заказа: [название, подпись, done / now / bad / ''] */
     var stepsOf = function (o) {
       var st = o.status, paid = ['paid', 'waiting_stock', 'delivered'].indexOf(st) >= 0, sent = st !== 'new' && st !== 'manual_payment';
+      var qrp = isQr(o), qrDead = qrExpired(o);
       var nf404 = o.canResend && o.invoice && o.invoice.clientNotFound, s = [
-        ['Заказ создан', '', 'done'],
+        ['Оформление', '', 'done'],
+        qrp ? ['QR для рассрочки', '', sent ? 'done' : 'now'] :
         ['Счёт в Kaspi', nf404 ? 'номер не найден' : st === 'manual_payment' ? 'нужен другой способ' : '', nf404 || st === 'manual_payment' ? 'bad' : st === 'invoice_failed' ? 'now' : sent ? 'done' : 'now'],
-        ['Оплата', o.canResend && !nf404 ? 'счёт истёк' : '', paid ? 'done' : o.canResend && !nf404 ? 'bad' : st === 'awaiting_payment' ? 'now' : ''],
+        ['Оплата', qrDead ? 'QR истёк' : o.canResend && !nf404 ? 'счёт истёк' : '', paid ? 'done' : qrDead || (o.canResend && !nf404) ? 'bad' : st === 'awaiting_payment' ? 'now' : ''],
         [o.kind === 'invite' ? 'Ссылка выдана' : 'Код выдан', '', st === 'delivered' ? 'done' : paid ? 'now' : '']
       ];
       if (st === 'cancelled' || st === 'refunded') s.forEach(function (x, i) { if (i && x[2] !== 'done') x[2] = ''; });
@@ -347,7 +377,7 @@
     var barHtml = function (o) {
       var s = stepsOf(o), done = s.filter(function (x) { return x[2] === 'done'; }).length, cur = s.filter(function (x) { return x[2] === 'now' || x[2] === 'bad'; })[0];
       var all = done === s.length, bad = cur && cur[2] === 'bad';
-      var t = all ? 'Готово · все шаги пройдены' : cur ? 'Шаг ' + (s.indexOf(cur) + 1) + ' из ' + s.length + ' · ' + cur[0] : 'Заказ закрыт';
+      var t = all ? 'Готово' : cur ? 'Шаг ' + (s.indexOf(cur) + 1) + ' из ' + s.length + ' · ' + cur[0] : 'Заказ закрыт';
       var wd = all ? 100 : cur ? done / s.length * 100 + 8 : done / s.length * 100;
       return '<div class="ordr__bar' + (bad ? ' is-bad' : '') + (!all && !cur ? ' is-off' : '') + '"><p>' + t + '</p><span><i style="width:' + Math.round(wd) + '%"></i></span></div>';
     };
@@ -389,6 +419,7 @@
       var rows = [['Номер заказа', esc(o.code)], ['Подписка', esc(o.plan)], ['Сумма', nf(o.amount)]];
       if (o.phone) rows.push(['Телефон', '<span class="nw">' + esc(o.phone) + '</span>']);
       if (o.isGift) rows.push(['Формат', 'В подарок, с открыткой']);
+      if (isQr(o)) rows.push(['Оплата', 'Рассрочка Kaspi 0‑0‑12']);
       var h = '<div class="ordr__box"><h2 class="ordr__bt">Детали заказа</h2><dl class="ordr__dl">' + rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl></div>';
       if (o.bot && !o.telegramLinked) h += '<div class="ordr__box ordr__box--tg"><h2 class="ordr__bt">Код и напоминания в Telegram</h2><p>Бот пришлёт код, замену и напомнит, когда подписку пора продлить</p>' +
         '<a class="btn ordr__tgb" target="_blank" rel="noopener" href="https://t.me/' + esc(o.bot) + '?start=o_' + esc(token) + '">Открыть бота</a></div>';
@@ -398,7 +429,21 @@
     };
     var render = function (o) {
       var st = o.status, nf404 = o.canResend && o.invoice && o.invoice.clientNotFound, h = '', t = 'Ваш заказ', l = '', bar = barHtml(o);
-      if (o.canResend) {
+      var inst12 = '<span class="nw">' + nf(o.amount / 12) + ' × 12</span> месяцев';
+      if (isQr(o) && st === 'new') {
+        t = 'Готовим QR для рассрочки';
+        l = 'QR на <b>' + nf(o.amount) + '</b> появится здесь через несколько секунд';
+        h += card('Готовим QR…', '<p>Страницу обновлять не нужно: как только QR будет готов, здесь появится кнопка оплаты</p>' + wait('Создаём QR в Kaspi…'), '', bar);
+      } else if (isQr(o) && st === 'awaiting_payment' && o.qr && o.qr.live) {
+        t = 'Оплатите в рассрочку Kaspi';
+        l = 'Рассрочка 0‑0‑12 на <b>' + nf(o.amount) + '</b>: ' + inst12 + '. Код появится здесь сразу после оплаты';
+        var until = qrUntil(o);
+        h += card('Оплата в рассрочку', qrBlock(o) + wait('Ждём оплату' + (until ? ' · QR действует ' + until : '')), 'qr', bar);
+      } else if (isQr(o) && st === 'awaiting_payment') {
+        t = 'QR истёк';
+        l = 'QR для оплаты в рассрочку больше не действует. Создадим новый — сумма та же, <b>' + nf(o.amount) + '</b>';
+        h += card('Создадим новый QR', '<div class="ordr__btns"><button type="button" class="btn btn--sun" data-z="newqr">Новый QR</button></div><p class="dlg__err" role="alert" hidden></p>', '', bar);
+      } else if (o.canResend) {
         t = nf404 ? 'Номер не найден в Kaspi' : 'Счёт истёк';
         l = nf404 ? 'На номере <span class="nw">' + esc(o.phone) + '</span> нет Kaspi. Укажите номер, на котором установлено приложение Kaspi.kz' : 'Счёт действовал 30 минут. Отправим новый — оплатите его в приложении Kaspi.kz';
         h += card(nf404 ? 'Укажите другой номер' : 'Отправим новый счёт',
@@ -412,6 +457,7 @@
         t = 'Оплатите счёт в Kaspi';
         l = 'Счёт на <b>' + nf(o.amount) + '</b> отправлен на номер <span class="nw">' + esc(o.phone) + '</span>. Код появится здесь сразу после оплаты';
         h += card('Как оплатить', how(['Откройте приложение Kaspi.kz', 'Нажмите на уведомление о счёте или откройте «Платежи» → «Счета на оплату»', 'Оплатите — страница обновится сама']) + wait('Ждём оплату · счёт действует 30 минут'), '', bar);
+        h += instOffer(o);
       } else if (st === 'paid' || st === 'waiting_stock') {
         var ws = st === 'waiting_stock', what = o.kind === 'invite' ? 'ссылку-приглашение' : 'код';
         t = 'Оплата получена';
@@ -449,7 +495,7 @@
       if (state === lastState) return;
       lastState = state;
       title.textContent = t;
-      title.classList.toggle('is-bad', !!(o.canResend || st === 'manual_payment'));
+      title.classList.toggle('is-bad', !!(o.canResend || st === 'manual_payment' || qrExpired(o)));
       lead.innerHTML = l || esc(o.plan) + ' · ' + nf(o.amount);
       chip.hidden = false; chip.textContent = 'Заказ ' + o.code + (o.isGift ? ' · в подарок' : '');
       body.innerHTML = h;
@@ -476,6 +522,15 @@
             .catch(function (x) { showErr(err, x.message); btn.disabled = false; });
         });
       }
+      $$('[data-z=newqr], [data-z=toqr]', body).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var err = $('.dlg__err', b.closest('.ordr__card')), txt = b.textContent;
+          b.disabled = true; b.textContent = b.getAttribute('data-z') === 'newqr' ? 'Создаём QR…' : 'Переходим на рассрочку…';
+          api('/qr', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+            .then(function (j) { lastState = ''; render(j); load(); })
+            .catch(function (x) { showErr(err, x.message); b.disabled = false; b.textContent = txt; });
+        });
+      });
       var tf = $('#ticket-form', body);
       if (tf) tf.addEventListener('submit', function (e) {
         e.preventDefault();
@@ -864,7 +919,7 @@
       if (tc.err) return showErr(err, tc.err);
       var digits = tc.digits;
       if (cons && !cons.checked) return showErr(err, 'Отметьте согласие с офертой.');
-      showErr(err, ''); sub.disabled = true; sub.textContent = 'Отправляем счёт…';
+      showErr(err, ''); sub.setAttribute('data-idle', sub.innerHTML); sub.disabled = true; sub.textContent = 'Отправляем счёт…';
       window.pmCreateOrder({ plan: planIn.value, phone: digits, gift: true, consent: cons ? cons.checked : undefined }, qz.getAttribute('data-base'))
         .catch(function (x) { showErr(err, x.message); sub.disabled = false; sub.textContent = 'Получить счёт в Kaspi'; });
     });
