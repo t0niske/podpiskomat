@@ -128,6 +128,7 @@
   }
 
   btn.addEventListener('click', function () { setOpen(true); });
+  window.pmChatOpen = function () { setOpen(true); }; /* кнопки «Написать в поддержку» на сайте (data-chat) */
   panel.querySelector('.pmc-x').addEventListener('click', function () { setOpen(false); });
   form.addEventListener('submit', function (e) {
     e.preventDefault();

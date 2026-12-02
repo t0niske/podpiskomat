@@ -40,7 +40,7 @@
       es.forEach(function (e) { seen[e.target.className] = e.isIntersecting; });
       sticky.classList.toggle('is-off', Object.keys(seen).some(function (k) { return seen[k]; }));
     });
-    [$('.hero'), $('.hs'), $('.ftr')].forEach(function (el) { if (el) io.observe(el); });
+    [$('.hero'), $('.hs'), $('.tph'), $('.ftr'), $('#kupit')].forEach(function (el) { if (el) io.observe(el); });
   }
 
   /* Откуда пришёл покупатель: первое касание и последний внешний заход (utm, рекламные метки, referrer) */
@@ -105,6 +105,36 @@
     syncPay();
   };
   if (form && $('[data-od=change]', form)) $('[data-od=change]', form).addEventListener('click', function () { setPicked(false); var f = $('.od__term[aria-pressed="true"]', form); if (f) f.focus(); });
+  /* Цены из админки: страница собрана с ценами на момент сборки, здесь подтягиваем текущие из /api/plans */
+  var applyPrices = function (plans) {
+    (plans || []).forEach(function (p) {
+      if (p.kind && p.kind !== 'promo') return;
+      var c = p.code, price = Number(p.price), pm = Math.round(price / p.months);
+      if (!price) return;
+      $$('[data-pp="' + c + '"]').forEach(function (e) { e.textContent = nf(price); });
+      $$('[data-ppm="' + c + '"]').forEach(function (e) { e.textContent = nf(pm); });
+      $$('.od__term[data-plan="' + c + '"]').forEach(function (b) { b.setAttribute('data-price', nf(price)); b.setAttribute('data-pm', nf(pm) + ' в месяц'); });
+      $$('[data-buy][data-plan="' + c + '"][data-price]').forEach(function (b) { b.setAttribute('data-price', nf(price)); });
+    });
+    if (form && dlg && dlg.open) { syncTerms(); setPicked(form.classList.contains('od--picked')); }
+  };
+  /* Подстраховка цен: в HTML — цены на момент сборки; свежие из /api/plans ждём не дольше 2 с и запоминаем с датой;
+     если сервер не ответил — последние запомненные (не старше 7 дней), если их нет — остаются цены из HTML.
+     Сумму счёта всё равно считает сервер по админке, и страница заказа показывает её (amount). */
+  (function () {
+    if (/github\.io$/.test(location.hostname) || !window.fetch) return;
+    var KEY = 'pm_prices', saved = store.get(KEY), done = false;
+    var fallback = function () {
+      if (done) return; done = true;
+      if (saved && saved.list && Date.now() - (saved.at || 0) < 7 * 864e5) applyPrices(saved.list);
+    };
+    var t = setTimeout(fallback, 2000);
+    fetch('/api/plans').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (list) {
+      if (!Array.isArray(list) || !list.length) throw new Error('empty');
+      clearTimeout(t); store.set(KEY, { at: Date.now(), list: list });
+      done = true; applyPrices(list);
+    }).catch(function () { clearTimeout(t); fallback(); });
+  })();
   var invitesLoaded = false;
   var loadPlans = function () {
     if (invitesLoaded || !planSel) return;
@@ -121,36 +151,78 @@
     }).catch(function () { invitesLoaded = false; });
   };
   /* «+7» уже стоит → всё после него — 10 цифр номера; вставили 11 цифр с 7/8 в начале → первая — код страны */
-  var phoneMask = function (v) {
-    var s = String(v).trim(), d;
+  /* Телефон: «+7» стоит перед полем постоянно, в поле — 10 цифр «7xx xxx xx xx».
+     Первая введённая 8 отбрасывается; 11 цифр с 7/8 в начале (вставка, автозаполнение «+77071234567») — первая убирается.
+     «+» с другим кодом страны (+998, +375…) — не наш номер: оставляем как есть и подсказываем при отправке. */
+  var telParse = function (raw) {
+    var s = String(raw || '').trim(), d;
+    if (/^\+(?!7)./.test(s)) return { foreign: true, d: '' };
     if (s.indexOf('+7') === 0) d = s.slice(2).replace(/\D/g, '');
     else {
       d = s.replace(/\D/g, '');
-      if (d.length === 11 && (d[0] === '7' || d[0] === '8')) d = d.slice(1);
+      if (d.length >= 11 && (d[0] === '7' || d[0] === '8')) d = d.slice(1);
+      else if (d[0] === '8') d = d.slice(1);
     }
-    d = d.slice(0, 10);
-    if (!d) return s ? '+7 ' : '';
-    var out = '+7 ' + d.slice(0, 3);
-    if (d.length > 3) out += ' ' + d.slice(3, 6);
-    if (d.length > 6) out += ' ' + d.slice(6, 8);
-    if (d.length > 8) out += ' ' + d.slice(8, 10);
-    return out;
+    return { foreign: false, d: d.slice(0, 10) };
   };
-  $$('input[type=tel]').forEach(function (i) { i.addEventListener('input', function () { i.value = phoneMask(i.value); }); });
+  var phoneMask = function (v) {
+    if (String(v).trim() === '+') return '+'; /* ждём код страны: «+7» сотрётся, «+998» останется и даст подсказку */
+    var p = telParse(v);
+    if (p.foreign) return String(v);
+    var d = p.d;
+    return [d.slice(0, 3), d.slice(3, 6), d.slice(6, 8), d.slice(8, 10)].filter(Boolean).join(' ');
+  };
+  /* проверка перед отправкой: { digits: '77071234567' } или { err: '…' } */
+  var telCheck = function (input) {
+    var p = telParse(input && input.value);
+    if (p.foreign) return { err: 'Нужен казахстанский номер, к которому привязан Kaspi.' };
+    if (p.d.length !== 10) return { err: 'Введите номер полностью: 10 цифр после +7.' };
+    if (p.d[0] !== '7') return { err: 'Нужен казахстанский мобильный номер, к которому привязан Kaspi: после +7 он начинается с 7.' };
+    return { digits: '7' + p.d };
+  };
+  /* поле в обёртке с постоянным «+7» слева */
+  var telWrap = function (i) {
+    if (!i || i.getAttribute('data-tel')) return;
+    i.setAttribute('data-tel', '1');
+    i.placeholder = '7__ ___ __ __';
+    var w = document.createElement('span'); w.className = 'tel';
+    i.parentNode.insertBefore(w, i); w.appendChild(i);
+    var pr = document.createElement('span'); pr.className = 'tel__p'; pr.setAttribute('aria-hidden', 'true'); pr.textContent = '+7';
+    w.insertBefore(pr, i);
+    if (i.value) i.value = phoneMask(i.value);
+    i.addEventListener('input', function () { i.value = phoneMask(i.value); });
+  };
+  $$('input[type=tel]').forEach(telWrap);
   var showErr = function (box, text) { box.textContent = text; box.hidden = !text; };
   /* создать заказ и перейти на его страницу; ошибка — Error с понятным текстом */
+  /* Заказ: один ключ на одно нажатие. Повтор с тем же ключом сервер считает тем же заказом — второй счёт не выставится.
+     async: сервер отвечает сразу, счёт выставляется в фоне (страница заказа показывает «Выставляем счёт в Kaspi…»). */
+  var orderKey = function () {
+    var k = window.crypto && crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : '';
+    while (k.length < 32) k += Math.random().toString(36).slice(2);
+    return k.slice(0, 32);
+  };
   window.pmCreateOrder = function (o, base) {
-    return fetch('/api/orders', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan: o.plan, phone: o.phone, gift: !!o.gift, pay: o.pay || 'kaspi', consent: o.consent, src: sourceData() })
-    }).then(function (r) { return r.json().catch(function () { return { error: 'Заказы сейчас не принимаются. Напишите нам в поддержку — оформим вручную.' }; }).then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (res) {
-        if (!res.ok || !res.j.token) throw new Error(res.j.error || 'Не получилось создать заказ');
-        store.set('pm_phone', o.phone);
-        var list = store.get('pm_orders') || []; list.unshift(res.j.token); store.set('pm_orders', list.slice(0, 10));
-        if (o.gift && store.get('pm_gift_sel')) store.set('pm_gift_' + res.j.token, store.get('pm_gift_sel'));
-        location.href = base + 'zakaz/#' + res.j.token;
-      }, function (x) { throw new Error(x && x.message === 'Failed to fetch' ? 'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.' : (x && x.message) || 'Ошибка'); });
+    var key = orderKey(), FAIL = 'Не получилось оформить заказ. Проверьте приложение Kaspi: счёт мог уже прийти. Если его нет, попробуйте ещё раз.';
+    var body = JSON.stringify({ plan: o.plan, phone: o.phone, gift: !!o.gift, pay: o.pay || 'kaspi', consent: o.consent, src: sourceData(), key: key, async: true });
+    var attempt = function (n) {
+      return fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body })
+        .then(function (r) {
+          if ((r.status === 502 || r.status === 503 || r.status === 504) && n < 3) return wait(n).then(function () { return attempt(n + 1); });
+          return r.json().catch(function () { return { error: FAIL }; }).then(function (j) { return { ok: r.ok, j: j }; });
+        }, function () {
+          if (n < 3) return wait(n).then(function () { return attempt(n + 1); });
+          throw new Error('Нет связи с сервером. Проверьте интернет и приложение Kaspi: счёт мог уже прийти.');
+        });
+    };
+    var wait = function (n) { return new Promise(function (ok) { setTimeout(ok, 1200 * Math.pow(2, n)); }); };
+    return attempt(0).then(function (res) {
+      if (!res.ok || !res.j.token) throw new Error(res.j.error || FAIL);
+      store.set('pm_phone', o.phone);
+      var list = store.get('pm_orders') || []; if (list[0] !== res.j.token) list.unshift(res.j.token); store.set('pm_orders', list.slice(0, 10));
+      if (o.gift && store.get('pm_gift_sel')) store.set('pm_gift_' + res.j.token, store.get('pm_gift_sel'));
+      location.href = base + 'zakaz/#' + res.j.token;
+    });
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-buy]');
@@ -179,8 +251,9 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var err = $('.dlg__err', form), btn = e.submitter || $('button[type=submit]', form), btnHtml = btn.innerHTML;
-      var digits = form.phone.value.replace(/\D/g, '');
-      if (digits.length !== 11) return showErr(err, 'Введите номер полностью: +7 и 10 цифр.');
+      var tc = telCheck(form.phone);
+      if (tc.err) return showErr(err, tc.err);
+      var digits = tc.digits;
       if (form.consent && !form.consent.checked) return showErr(err, 'Отметьте согласие с офертой.');
       showErr(err, '');
       var pay = btn.getAttribute('data-pay') || 'kaspi';
@@ -189,6 +262,13 @@
         .catch(function (x) { showErr(err, x.message); btn.disabled = false; btn.innerHTML = btnHtml; });
     });
   }
+
+  /* Связь только через чат-помощника: кнопки с data-chat открывают его (chat.js даёт window.pmChatOpen) */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-chat]');
+    if (!a || typeof window.pmChatOpen !== 'function') return;
+    e.preventDefault(); window.pmChatOpen();
+  });
 
   /* Страница заказа */
   var op = $('#order-page');
@@ -263,7 +343,7 @@
       if (o.bot && !o.telegramLinked) h += '<div class="ordr__box ordr__box--tg"><h2 class="ordr__bt">Код и напоминания в Telegram</h2><p>Бот пришлёт код, замену и напомнит, когда подписку пора продлить</p>' +
         '<a class="btn ordr__tgb" target="_blank" rel="noopener" href="https://t.me/' + esc(o.bot) + '?start=o_' + esc(token) + '">Открыть бота</a></div>';
       else if (o.telegramLinked) h += '<div class="ordr__box ordr__box--tg"><h2 class="ordr__bt">Telegram подключён</h2><p>Код и напоминания придут туда</p></div>';
-      h += '<p class="ordr__foot">Сохраните ссылку на эту страницу: по ней всегда видно код и статус. Вопрос по заказу — <a href="' + base + 'kontakty/">напишите в поддержку</a> и укажите номер <span class="nw">' + esc(o.code) + '</span></p>';
+      h += '<p class="ordr__foot">Сохраните ссылку на эту страницу: по ней всегда видно код и статус. Вопрос по заказу — <a href="' + base + 'kontakty/" data-chat>напишите в поддержку</a> и укажите номер <span class="nw">' + esc(o.code) + '</span></p>';
       return h;
     };
     var render = function (o) {
@@ -272,8 +352,12 @@
         t = nf404 ? 'Номер не найден в Kaspi' : 'Счёт истёк';
         l = nf404 ? 'На номере <span class="nw">' + esc(o.phone) + '</span> нет Kaspi. Укажите номер, на котором установлено приложение Kaspi.kz' : 'Счёт действовал 30 минут. Отправим новый — оплатите его в приложении Kaspi.kz';
         h += card(nf404 ? 'Укажите другой номер' : 'Отправим новый счёт',
-          '<form id="resend-form" class="ordr__rf">' + (nf404 ? '<input type="tel" name="phone" class="inp" placeholder="+7 7__ ___ __ __" required aria-label="Номер с Kaspi">' : '') +
+          '<form id="resend-form" class="ordr__rf">' + (nf404 ? '<input type="tel" name="phone" class="inp" inputmode="tel" autocomplete="tel" placeholder="7__ ___ __ __" required aria-label="Номер с Kaspi, после +7">' : '') +
           '<button class="btn btn--sun" type="submit">Отправить счёт заново</button></form><p class="dlg__err" role="alert" hidden></p>', '', bar);
+      } else if (st === 'new' && (o.invoicing || !o.canResend)) {
+        t = 'Выставляем счёт в Kaspi';
+        l = 'Счёт на <b>' + nf(o.amount) + '</b> придёт на номер <span class="nw">' + esc(o.phone) + '</span> через несколько секунд';
+        h += card('Выставляем счёт…', '<p>Страницу обновлять не нужно: как только счёт уйдёт, здесь появится инструкция по оплате</p>' + wait('Выставляем счёт в Kaspi…'), '', bar);
       } else if (st === 'awaiting_payment') {
         t = 'Оплатите счёт в Kaspi';
         l = 'Счёт на <b>' + nf(o.amount) + '</b> отправлен на номер <span class="nw">' + esc(o.phone) + '</span>. Код появится здесь сразу после оплаты';
@@ -296,7 +380,7 @@
         h += card('Ссылка-приглашение', codeBox(o.invite.link) + '<a class="ordr__more" href="' + base + 'priglashenie-v-yandex-plus/kak-prinyat/">Как принять приглашение →</a>', 'code', bar);
       } else if (st === 'delivered') {
         t = 'Заказ выполнен';
-        h += card('Заказ выполнен', '<p>Если что-то не так — напишите в <a href="' + base + 'kontakty/">поддержку</a></p>', '', bar);
+        h += card('Заказ выполнен', '<p>Если что-то не так — напишите в <a href="' + base + 'kontakty/" data-chat>поддержку</a></p>', '', bar);
       } else if (st === 'manual_payment') {
         t = 'Свяжемся для оплаты';
         l = 'Номер <span class="nw">' + esc(o.phone) + '</span> не казахстанский, поэтому счёт в Kaspi отправить нельзя';
@@ -308,7 +392,7 @@
       } else if (st === 'cancelled' || st === 'refunded') {
         t = o.statusText || 'Заказ отменён';
         l = 'Заказ <span class="nw">' + esc(o.code) + '</span> закрыт';
-        h += card('Если это ошибка, напишите нам', '<p>Укажите номер заказа <span class="nw">' + esc(o.code) + '</span> — разберёмся</p><div class="ordr__btns"><a class="btn btn--sun" href="' + base + 'kontakty/">Написать в поддержку</a><a class="btn gf__ghost" href="' + base + 'tarify/">Оформить новый заказ</a></div>', '', bar);
+        h += card('Если это ошибка, напишите нам', '<p>Укажите номер заказа <span class="nw">' + esc(o.code) + '</span> — разберёмся</p><div class="ordr__btns"><a class="btn btn--sun" href="' + base + 'kontakty/" data-chat>Написать в поддержку</a><a class="btn gf__ghost" href="' + base + 'tarify/">Оформить новый заказ</a></div>', '', bar);
       }
       h += giftBlock(o) + ticketBlock(o);
       var state = JSON.stringify(o);
@@ -331,12 +415,13 @@
       });
       var rf = $('#resend-form', body);
       if (rf) {
-        $$('input[type=tel]', rf).forEach(function (i) { i.addEventListener('input', function () { i.value = phoneMask(i.value); }); });
+        $$('input[type=tel]', rf).forEach(telWrap);
         rf.addEventListener('submit', function (e) {
           e.preventDefault();
-          var err = rf.nextElementSibling, btn = $('button', rf);
+          var err = rf.nextElementSibling, btn = $('button', rf), tc = rf.phone ? telCheck(rf.phone) : {};
+          if (tc.err) return showErr(err, tc.err);
           btn.disabled = true;
-          api('/resend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rf.phone ? { phone: rf.phone.value.replace(/\D/g, '') } : {}) })
+          api('/resend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rf.phone ? { phone: tc.digits } : {}) })
             .then(function (j) { lastState = ''; render(j); poll(); })
             .catch(function (x) { showErr(err, x.message); btn.disabled = false; });
         });
@@ -351,16 +436,28 @@
           .catch(function (x) { showErr(err, x.message); btn.disabled = false; btn.textContent = 'Отправить на проверку'; });
       });
     };
+    /* опрос: живые статусы — часто; при сбое сети — повтор с нарастающей паузой 2→4→8…30 с, ошибку не показываем;
+       вернулись на вкладку (из Kaspi), появилась сеть — проверяем сразу */
+    var fails = 0, loaded = false;
     var load = function () {
+      clearTimeout(timer);
       return api('').then(function (o) {
+        fails = 0; loaded = true;
         render(o);
-        var live = ['awaiting_payment', 'paid', 'waiting_stock', 'invoice_failed'].indexOf(o.status) >= 0 || (o.ticket && (o.ticket.status === 'new' || o.ticket.status === 'in_work'));
-        clearTimeout(timer);
-        if (live) timer = setTimeout(load, o.status === 'awaiting_payment' || o.status === 'paid' ? 4000 : 20000);
+        var fast = o.status === 'new' && (o.invoicing || !o.canResend);
+        var live = fast || ['awaiting_payment', 'paid', 'waiting_stock', 'invoice_failed'].indexOf(o.status) >= 0 || (o.ticket && (o.ticket.status === 'new' || o.ticket.status === 'in_work'));
+        if (live) timer = setTimeout(load, fast ? 2500 : o.status === 'awaiting_payment' || o.status === 'paid' ? 4000 : 20000);
       }).catch(function (x) {
-        lead.textContent = x.message === 'Заказ не найден' ? 'Заказ не найден. Проверьте ссылку.' : 'Не получилось загрузить заказ. Обновите страницу.';
+        if (x.message === 'Заказ не найден') { lead.textContent = 'Заказ не найден. Проверьте ссылку.'; return; }
+        fails++;
+        timer = setTimeout(load, Math.min(30000, 1000 * Math.pow(2, fails)));
+        if (!loaded && fails >= 6) lead.textContent = 'Нет связи с сервером. Страница продолжает пробовать сама';
       });
     };
+    var wake = function () { if (document.visibilityState !== 'hidden' && token) { fails = 0; load(); } };
+    document.addEventListener('visibilitychange', wake);
+    window.addEventListener('focus', wake);
+    window.addEventListener('online', wake);
     var poll = load;
     if (!token) {
       var list = store.get('pm_orders') || [];
@@ -457,12 +554,10 @@
   /* Квиз подбора: правила описаны на странице в разделе «Как мы подбираем» */
   $$('[data-quiz]').forEach(function (box) {
     var Q = [
-      { id: 'where', q: 'Где вы сейчас живёте?', a: [['kz', 'В Казахстане'], ['ru', 'В России'], ['by', 'В Беларуси'], ['other', 'В другой стране']] },
-      { id: 'had', q: 'Был ли Яндекс Плюс на этом аккаунте?', a: [['never', 'Никогда не было'], ['was', 'Был, сейчас нет'], ['now', 'Активен сейчас']] },
-      { id: 'how', q: 'Как оплачен текущий Плюс?', when: function (s) { return s.had === 'now'; }, a: [['card', 'Картой на сайте Яндекса'], ['op', 'Через Kcell, activ, Tele2, Beeline или Altel'], ['store', 'App Store или Google Play'], ['gift', 'Подарочный период к Станции'], ['code', 'Промокодом']] },
-      { id: 'for', q: 'Для чего вам Плюс в первую очередь?', a: [['station', 'Станция и Алиса'], ['music', 'Музыка'], ['movies', 'Кино и сериалы'], ['all', 'Всё сразу']] },
-      { id: 'who', q: 'Сколько человек будет пользоваться?', a: [['one', 'Только я'], ['family', '2–4 человека']] },
-      { id: 'gift', q: 'Это подарок?', a: [['no', 'Нет, для себя'], ['yes', 'Да, в подарок']] }
+      { id: 'where', q: 'Какой у вас аккаунт Яндекса?', a: [['kz', 'Казахстанский'], ['other', 'Другой страны']] },
+      { id: 'for', q: 'Для чего вам Плюс в первую очередь?', when: function (s) { return s.where === 'kz'; }, a: [['station', 'Станция и Алиса'], ['music', 'Музыка'], ['movies', 'Кино и сериалы'], ['all', 'Всё сразу']] },
+      { id: 'who', q: 'Сколько человек будет пользоваться?', when: function (s) { return s.where === 'kz'; }, a: [['one', 'Только я'], ['family', '2–4 человека']] },
+      { id: 'gift', q: 'Это подарок?', when: function (s) { return s.where === 'kz'; }, a: [['no', 'Нет, для себя'], ['yes', 'Да, в подарок']] }
     ];
     var state = {}, i = 0;
     var qEl = $('.quiz__q', box), opts = $('.choice', box), bar = $('.quiz__bar i', box), res = $('.quiz__res', box), back = $('[data-q=back]', box);
@@ -485,7 +580,15 @@
     };
     var result = function () {
       bar.style.transform = 'scaleX(1)'; opts.hidden = true; qEl.hidden = true; back.hidden = false; res.hidden = false;
-      var abroad = state.where !== 'kz';
+      var abroad = state.where !== 'kz', go0 = $('[data-o=go]', res);
+      go0.hidden = abroad;
+      if (abroad) {
+        $('[data-o=title]', res).textContent = 'Промокод не подойдёт вашему аккаунту';
+        $('[data-o=why]', res).innerHTML = '<p>Промокоды для Казахстана работают только на казахстанском аккаунте Яндекса. Где вы при этом находитесь, неважно, но на аккаунт другой страны код не встанет.</p>';
+        $('[data-o=warn]', res).innerHTML = '';
+        var mb = $('[data-o=more]', res); mb.href = (box.getAttribute('data-base') || '/') + 'pomoshch/aktivaciya-promokoda/'; mb.textContent = 'Как проверить аккаунт';
+        return;
+      }
       var long = state.who === 'family' || state['for'] === 'all';
       var term = abroad ? (long ? 36 : 12) : (long ? 12 : (state['for'] === 'station' ? 12 : 6));
       var t = abroad ? 'Ссылка-приглашение на ' + term + ' ' + plural(term) : 'Промокод Яндекс Плюс на ' + term + ' ' + plural(term);
@@ -494,11 +597,8 @@
         why.push('Промокоды для Казахстана работают только на казахстанском аккаунте Яндекса, поэтому для аккаунта другой страны удобнее ссылка-приглашение: она подключает Плюс на один аккаунт без ввода кода.');
         if (state.where === 'by' || state.where === 'ru') warn.push('Алиса Плюс в вашей стране продаётся отдельно и в Яндекс Плюс не входит.');
       } else {
-        why.push('Вы в Казахстане — подойдёт промокод: оплата в Kaspi, код на странице заказа, активация на plus.yandex.kz/gift.');
+        why.push('Подойдёт промокод: он работает на любом казахстанском аккаунте — и если Плюса не было, и если подписка уже есть. Оплата в Kaspi, код на странице заказа, активация на plus.yandex.kz/gift.');
       }
-      if (state.how === 'op' || state.how === 'store') warn.push('Ваш Плюс оплачен через оператора или магазин приложений. По правилам промокодов (п. 2.12.3) код будет действовать параллельно — сначала отключите старую подписку, иначе заплатите дважды.');
-      if (state.how === 'card') why.push('Плюс оплачен картой на сайте Яндекса — код сдвинет следующее списание на свой срок (правила промокодов, п. 2.12.1).');
-      if (state.how === 'gift') warn.push('У подарочного периода к Станции обычно привязана карта. Отключите автопродление до активации кода.');
       if (state['for'] === 'station') warn.push('Активируйте код на тот Яндекс ID, к которому привязана Станция, — иначе Алиса не увидит подписку.');
       if (state.who === 'family') why.push('В подписку можно добавить до трёх близких. Каждому нужен свой Яндекс ID — тогда у всех будут свои рекомендации.');
       if (state.who === 'family' && abroad) warn.push('Одна ссылка-приглашение подключает Плюс на один аккаунт. Для каждого члена семьи нужна своя ссылка.');
@@ -507,8 +607,11 @@
       $('[data-o=why]', res).innerHTML = why.map(function (w) { return '<p>' + w + '</p>'; }).join('');
       $('[data-o=warn]', res).innerHTML = warn.map(function (w) { return '<p class="quiz__warn">' + w + '</p>'; }).join('');
       var go = $('[data-o=go]', res);
-      go.setAttribute('data-buy', t);
-      go.setAttribute('data-price', '');
+      var tb = $('.od__term[data-plan="p' + term + '"]');
+      go.setAttribute('data-buy', (state.gift === 'yes' ? 'Подарок: промокод' : 'Промокод') + ' Яндекс Плюс на ' + term + ' ' + plural(term));
+      go.setAttribute('data-plan', 'p' + term);
+      go.setAttribute('data-price', tb ? tb.getAttribute('data-price') : '');
+      go.textContent = 'Купить ' + term + ' ' + plural(term) + (tb ? ' за ' + tb.getAttribute('data-price') : '');
       var more = $('[data-o=more]', res);
       var base = box.getAttribute('data-base') || '/';
       var link = abroad ? ['priglashenie-v-yandex-plus/', 'Как работает приглашение'] : state.gift === 'yes' ? ['podarit-yandex-plus/', 'Как подарить'] : state['for'] === 'station' ? ['yandex-plus-dlya-alisy/', 'Плюс для Станции'] : state['for'] === 'music' ? ['yandex-muzyka/', 'Яндекс Музыка'] : ['pomoshch/aktivaciya-promokoda/', 'Как активировать код'];
@@ -706,10 +809,10 @@
     });
     var phone = $('[name=qphone]', qz), err = $('.gq__err', qz), sub = $('[data-gq=pay]', qz);
     var saved = store.get('pm_phone'); if (saved && phone && !phone.value) phone.value = phoneMask(saved);
-    if (phone) phone.addEventListener('input', function () { phone.value = phoneMask(phone.value); });
     if (sub) sub.addEventListener('click', function () {
-      var digits = phone.value.replace(/\D/g, ''), cons = $('[name=qconsent]', qz);
-      if (digits.length !== 11) return showErr(err, 'Введите номер полностью: +7 и 10 цифр.');
+      var tc = telCheck(phone), cons = $('[name=qconsent]', qz);
+      if (tc.err) return showErr(err, tc.err);
+      var digits = tc.digits;
       if (cons && !cons.checked) return showErr(err, 'Отметьте согласие с офертой.');
       showErr(err, ''); sub.disabled = true; sub.textContent = 'Отправляем счёт…';
       window.pmCreateOrder({ plan: planIn.value, phone: digits, gift: true, consent: cons ? cons.checked : undefined }, qz.getAttribute('data-base'))
