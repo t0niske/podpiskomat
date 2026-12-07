@@ -586,12 +586,21 @@
     };
     /* опрос: живые статусы — часто; при сбое сети — повтор с нарастающей паузой 2→4→8…30 с, ошибку не показываем;
        вернулись на вкладку (из Kaspi), появилась сеть — проверяем сразу */
+    /* Google Ads: «Покупка» один раз на заказ, когда он выдан. Номер заказа в transaction_id — защита от двойного счёта у Google,
+       отметка в localStorage — чтобы не слать повторно при новом открытии страницы. Тестовые заказы не считаем */
+    var purchase = function (o) {
+      if (o.status !== 'delivered' || o.kind === 'test' || !window.PM_GADS_PURCHASE || typeof window.gtag !== 'function') return;
+      var k = 'pm_conv_' + o.code;
+      try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (e) { /* без localStorage дубли отсечёт transaction_id */ }
+      window.gtag('event', 'conversion', { send_to: window.PM_GADS_PURCHASE, value: Number(o.amount) || 0, currency: 'KZT', transaction_id: String(o.code) });
+    };
     var fails = 0, loaded = false;
     var load = function () {
       clearTimeout(timer);
       return api('').then(function (o) {
         fails = 0; loaded = true;
         render(o);
+        purchase(o);
         var fast = o.status === 'new' && (o.invoicing || !o.canResend);
         var live = fast || ['awaiting_payment', 'paid', 'waiting_stock', 'invoice_failed'].indexOf(o.status) >= 0 || (o.ticket && (o.ticket.status === 'new' || o.ticket.status === 'in_work'));
         if (live) timer = setTimeout(load, fast ? 2500 : o.status === 'awaiting_payment' || o.status === 'paid' ? 4000 : 20000);
