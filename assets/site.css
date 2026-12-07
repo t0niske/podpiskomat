@@ -2635,3 +2635,13 @@ a.cfl__lbl:hover { color: #6D3BE0; }
   .nav { gap: 0; flex-wrap: nowrap; }
   .nav > a, .nav__ddb { padding-left: 9px; padding-right: 9px; font-size: 14px; }
 }
+
+/* Первый экран без картинки (Тарифы, Продлить): крошки дальше от меню, кнопки дальше от белой плашки */
+.tph--hub .tph__in { padding-top: 104px !important; }
+@media (max-width: 900px) { .tph--hub .tph__in { padding-top: 92px !important; } }
+.tph--hub.tph--cta .tph__in { padding-bottom: 92px !important; }
+@media (max-width: 760px) { .tph--hub.tph--cta .tph__in { padding-bottom: 80px !important; } }
+
+/* Таблица в карточке: воздух под заголовком и подзаголовком */
+.oa__in > .ut { margin-top: 28px; }
+@media (max-width: 760px) { .oa__in > .ut { margin-top: 20px; } }
