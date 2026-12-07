@@ -1203,7 +1203,7 @@ h1, h2, h3 { --f-hero: var(--f-text); --f-head: var(--f-text); }
 .ftr__row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ftr__ins { display: inline-flex; flex-direction: column; align-items: center; padding: 5px 10px 6px; border-radius: 10px; background: #F14635; color: #fff; line-height: 1; }
 .ftr__ins b { font: 800 9px/1 var(--f-text); letter-spacing: .06em; text-transform: uppercase; } .ftr__ins i { margin-top: 3px; font: 800 16px/1 var(--f-text); font-style: normal; }
-.ftr .ftr__buy { color: var(--ink); padding: 14px 22px; }
+.ftr .ftr__buy { color: var(--ink); padding: 14px 22px; white-space: nowrap; }
 .ftr .ftr__buy:hover { color: var(--ink); }
 .ftr__cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .ftr h2 { margin: 0 0 12px; font: 700 13px/1 var(--f-text); text-transform: uppercase; letter-spacing: .08em; color: rgba(255,255,255,.55); }
@@ -2565,4 +2565,73 @@ dialog.od::-webkit-scrollbar { display: none; width: 0; height: 0; }
   .od__main, .od__side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
   .od__side { align-self: stretch; justify-content: center; padding: 22px; border-radius: 24px; background: #F8F6FF; margin-top: 46px; }
   .od--picked .od__head { margin-bottom: 0; }
+}
+
+/* Страны приглашений: флаг в чипе первого экрана, полоса «Другие страны», таблица сравнения на телефоне */
+.cnh__chip svg { width: 30px; height: 20px; border-radius: 5px; box-shadow: 0 0 0 1px rgba(11,27,63,.12); }
+.cfl { max-width: var(--home-w); margin: 0 auto; padding: 28px var(--home-pad) 0; }
+.cfl__in { display: flex; align-items: flex-start; gap: 16px; }
+.cfl__lbl { margin-top: 6px; line-height: 36px !important; }  /* по центру первого ряда плашек (отступ ряда 6px, высота плашки 36px) */
+.cfl__lbl { flex-shrink: 0; color: var(--muted); font: 700 13px/1 var(--f-text); text-transform: none; }
+.cfl__row { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 2px 10px; }
+@media (max-width: 760px) { .cfl__row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } }
+.cfl__row::-webkit-scrollbar { display: none; }
+.cfl__i { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 999px; background: var(--white); color: var(--ink); font: 600 15px/1 var(--f-text); text-decoration: none; box-shadow: 0 4px 14px rgba(11,27,63,.06); transition: box-shadow .15s var(--ease); }
+.cfl__i:hover { color: var(--ink); box-shadow: 0 8px 22px rgba(91,59,240,.16); }
+.cfl__i.is-cur { background: var(--ink); color: #fff; }
+.cfl__i svg { width: 30px; height: 20px; flex-shrink: 0; border-radius: 5px; box-shadow: 0 0 0 1px rgba(11,27,63,.14); }
+.cnh__stage { display: grid; place-items: center; }
+@media (min-width: 761px) { .cnh .tph__in { grid-template-columns: minmax(0, 1fr) minmax(0, 540px); gap: 32px; } }
+.cnh__img { width: 100%; max-width: 540px; height: auto; margin: -24px 0 -40px; filter: drop-shadow(0 30px 60px rgba(11,27,63,.35)); }
+@media (max-width: 760px) { .cnh__img { width: min(100%, 340px); margin: 0; } }
+@media (max-width: 760px) {
+  .cfl { padding-top: 20px; padding-right: 0; }
+  .cfl__in { flex-direction: column; align-items: stretch; gap: 8px; }
+  .cfl__lbl { margin-top: 0; line-height: 1.2 !important; }
+  .cfl__i { font-size: 14px; padding: 7px 14px 7px 7px; }
+  .cnv table { min-width: 0 !important; font-size: 14px; }
+  .cnv th, .cnv td { padding: 12px 10px; }
+  .cnv tbody th { width: 30%; }
+}
+
+/* страницы стран: на телефоне сроки табами, как на «Тарифах»; на компьютере — три карточки */
+.tbx--3 .tbx__tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cn-tabs { display: none; }
+@media (max-width: 760px) { .cn-tabs { display: block; } .cn-rail { display: none; } }
+.cfl__all { color: #6D3BE0; padding-left: 16px; }
+
+/* Страницы частей света: карточки стран */
+.cng__list { list-style: none; margin: 36px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.cng__card { height: 100%; display: grid; grid-template-columns: 124px minmax(0, 1fr); align-items: center; gap: 20px; padding: 18px 22px 18px 18px; border-radius: 28px; background: var(--white); box-shadow: 0 10px 30px rgba(11,27,63,.05); color: var(--ink); text-decoration: none; transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.cng__card:hover { transform: translateY(-3px); box-shadow: 0 18px 40px rgba(91,59,240,.14); color: var(--ink); }
+.cng__pic { display: grid; place-items: center; width: 124px; height: 124px; border-radius: 22px; background: radial-gradient(circle at 50% 40%, #FFFFFF 0%, #F3EEFF 55%, #E9E0FF 100%); overflow: hidden; }
+.cng__pic img { width: 120px; height: 120px; object-fit: contain; }
+.cng__txt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cng__name { display: flex; align-items: center; gap: 8px; }
+.cng__name svg { width: 27px; height: 18px; flex-shrink: 0; border-radius: 4px; box-shadow: 0 0 0 1px rgba(11,27,63,.14); }
+.cng__name h3 { margin: 0; font: 800 18px/1.2 var(--f-hero); }
+.cng__price { font: 800 17px/1.2 var(--f-hero); color: var(--ink); }
+.cng__price small { font: 500 13px/1 var(--f-text); color: var(--muted); }
+.cng__chips { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.25; color: var(--muted); }
+.cng__chips li { display: flex; align-items: center; gap: 6px; }
+.cng__chips li svg { flex-shrink: 0; border-radius: 50%; padding: 2px; box-sizing: content-box; }
+.cng__chips .is-y svg { background: #E3F6EC; color: #0A8F5C; }
+.cng__chips .is-n svg { background: #F3F1F7; color: #9A93AE; }
+.cng__other { display: flex; align-items: flex-start; gap: 16px; margin-top: 32px; }
+a.cfl__lbl { color: var(--muted); text-decoration: underline dashed; text-underline-offset: 4px; }
+a.cfl__lbl:hover { color: #6D3BE0; }
+@media (max-width: 1100px) { .cng__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .cng__list { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 28px; }
+  .cng__card { grid-template-columns: 100px minmax(0, 1fr); gap: 16px; padding: 16px 18px 16px 16px; border-radius: 24px; }
+  .cng__pic { width: 100px; height: 100px; border-radius: 20px; }
+  .cng__pic img { width: 98px; height: 98px; }
+  .cng__other { flex-direction: column; gap: 8px; }
+}
+.cfl__i { min-height: 36px; box-sizing: border-box; }
+
+/* Шапка 1001–1180 px: с пунктом «Продлить» всё в одну строку */
+@media (min-width: 1001px) and (max-width: 1180px) {
+  .nav { gap: 0; flex-wrap: nowrap; }
+  .nav > a, .nav__ddb { padding-left: 9px; padding-right: 9px; font-size: 14px; }
 }

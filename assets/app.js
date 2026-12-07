@@ -269,6 +269,12 @@
   /* Тарифы на телефоне: табы сроков. Цены берём из data-price табов (их обновляет applyPrices из админки) */
   $$('.tbx').forEach(function (box) {
     var one = +box.getAttribute('data-one'), instMin = +box.getAttribute('data-instmin'), gift = box.getAttribute('data-tbgift') === '1';
+    /* Ссылки-приглашения (страницы стран): цены в рублях, без сравнения с Яндексом и рассрочки */
+    var inv = box.getAttribute('data-kind') === 'invite', where = box.getAttribute('data-where') || '';
+    var sign = box.getAttribute('data-cur') || '₽';
+    var nf = !inv ? function (n) { return Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₸'; }
+      : sign === '₽' ? function (n) { return Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ') + ' ₽'; }
+      : function (n) { return (Math.round(n * 100) / 100).toFixed(2).replace('.', ',') + ' ' + sign; };
     var tabs = $$('[role=tab]', box), cur = null;
     var MW = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
     var pl = function (m) { var a = m % 10, b = m % 100; return a === 1 && b !== 11 ? 'месяц' : a >= 2 && a <= 4 && (b < 12 || b > 14) ? 'месяца' : 'месяцев'; };
@@ -286,13 +292,17 @@
       txt('p', nf(price)); txt('pm', nf(price / mm)); txt('save', nf(save)); txt('ipm', nf(price / 12));
       txt('until', until.getDate() + ' ' + MW[until.getMonth()] + ' ' + until.getFullYear());
       txt('buy', (gift ? 'Подарить ' : 'Купить ') + term + ' за ' + nf(price));
-      txt('title', 'Яндекс Плюс на ' + term);
+      txt('title', (inv ? 'Ссылка на ' : 'Яндекс Плюс на ') + term);
+      if (inv) { txt('tag', hit ? 'Хит' : ''); vis('tag', hit); vis('savebox', false); vis('insbox', false); vis('untilbox', false); }
+      else {
       txt('tag', hit ? 'Хит · выгода ' + pct + '%' : pct >= 5 ? 'Выгода ' + pct + '%' : '');
       vis('tag', hit || pct >= 5); vis('savebox', pct >= 5); vis('insbox', price >= instMin); vis('untilbox', true);
+      }
       all('more').forEach(function (a) { a.href = t.getAttribute('data-href'); a.textContent = 'Подробнее о сроке ' + term + ' →'; });
       all('img').forEach(function (i) { i.src = i.src.replace(/plan-\d+\.webp/, 'plan-' + mm + '.webp'); });
       var b = $('[data-buy]', box);
-      if (b) { b.setAttribute('data-plan', 'p' + mm); b.setAttribute('data-price', nf(price)); b.setAttribute('data-buy', (gift ? 'Подарок: промокод' : 'Промокод') + ' Яндекс Плюс на ' + term); }
+      if (b && inv) { b.setAttribute('data-plan', 'inv' + mm); b.setAttribute('data-price', nf(price)); b.setAttribute('data-buy', 'Ссылка-приглашение на ' + term + (where ? ', ' + where : '')); }
+      else if (b) { b.setAttribute('data-plan', 'p' + mm); b.setAttribute('data-price', nf(price)); b.setAttribute('data-buy', (gift ? 'Подарок: промокод' : 'Промокод') + ' Яндекс Плюс на ' + term); }
       return true;
     };
     tabs.forEach(function (t) {
@@ -306,7 +316,7 @@
     var sync = function () {
       tabs.forEach(function (t) {
         var m = +t.getAttribute('data-m'), pct = Math.round((one * m - +t.getAttribute('data-price')) * 100 / (one * m)), i = t.querySelector('i');
-        if (i) { i.textContent = '−' + pct + '%'; i.hidden = pct < 5; }
+        if (i && !inv) { i.textContent = '−' + pct + '%'; i.hidden = pct < 5; }
       });
       if (cur) pick(cur.getAttribute('data-m'));
     };
@@ -418,7 +428,7 @@
         return card('Обращение принято', '<p>Проверим и ответим здесь и в Telegram, обычно в течение часа в рабочее время. Страница обновится сама</p>' + wait('Проверяем обращение'));
       var res = o.ticket && o.ticket.resolution ? '<p class="ordr__res">' + esc(o.ticket.status === 'approved' ? 'Код заменён — новый код выше' : o.ticket.resolution) + '</p>' : '';
       return res + '<details class="ordr__help"><summary><span>' + what + ' Заменим <span class="nw">по гарантии</span></span><i aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i></summary>' +
-        '<form id="ticket-form" class="ordr__tf"><label class="ordr__f"><span>Что произошло</span><textarea name="message" rows="3" required placeholder="Например: «Промокод уже активирован» при вводе на plus.yandex.kz/gift"></textarea></label>' +
+        '<form id="ticket-form" class="ordr__tf"><label class="ordr__f"><span>Что произошло</span><textarea name="message" class="ym-disable-keys ym-hide-content" rows="3" required placeholder="Например: «Промокод уже активирован» при вводе на plus.yandex.kz/gift"></textarea></label>' +
         '<label class="ordr__f"><span>Скриншот ошибки <em>необязательно</em></span><input type="file" name="screenshot" accept="image/*"></label>' +
         '<p class="dlg__err" role="alert" hidden></p><button class="btn btn--sun" type="submit">Отправить на проверку</button>' +
         '<p class="ordr__small">Заменим код после проверки, обычно в течение часа. Скриншот ускорит проверку</p></form></details>';
@@ -473,7 +483,7 @@
         t = nf404 ? 'Номер не найден в Kaspi' : 'Счёт истёк';
         l = nf404 ? 'На номере <span class="nw">' + esc(o.phone) + '</span> нет Kaspi. Укажите номер, на котором установлено приложение Kaspi.kz' : 'Счёт действовал 30 минут. Отправим новый — оплатите его в приложении Kaspi.kz';
         h += card(nf404 ? 'Укажите другой номер' : 'Отправим новый счёт',
-          '<form id="resend-form" class="ordr__rf">' + (nf404 ? '<input type="tel" name="phone" class="inp" inputmode="tel" autocomplete="tel" placeholder="7__ ___ __ __" required aria-label="Номер с Kaspi, после +7">' : '') +
+          '<form id="resend-form" class="ordr__rf">' + (nf404 ? '<input type="tel" name="phone" class="inp ym-disable-keys ym-hide-content" inputmode="tel" autocomplete="tel" placeholder="7__ ___ __ __" required aria-label="Номер с Kaspi, после +7">' : '') +
           '<button class="btn btn--sun" type="submit">Отправить счёт заново</button></form><p class="dlg__err" role="alert" hidden></p>', '', bar);
       } else if (st === 'new' && (o.invoicing || !o.canResend)) {
         t = 'Выставляем счёт в Kaspi';

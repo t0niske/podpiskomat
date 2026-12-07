@@ -6,7 +6,7 @@
 
   var API = '/api/chat', KEY = 'pm_chat', SEEN = 'pm_chat_seen';
   var ls = function (k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } };
-  var chatId = ls(KEY), msgs = [], mode = 'ai', busy = false, sending = false, open = false, timer = null, lastId = 0;
+  var chatId = ls(KEY), msgs = [], mode = 'ai', busy = false, sending = false, open = false, timer = null, lastId = 0, lastHtml = '';
 
   var css = [
     '.pmc-btn{position:fixed;left:20px;bottom:20px;z-index:25;display:flex;align-items:center;gap:10px;padding:12px 18px 12px 14px;border:0;border-radius:999px;background:#1844D8;color:#fff;font:700 15px/1 Manrope,system-ui,sans-serif;box-shadow:0 10px 28px rgba(11,27,63,.28);cursor:pointer;transition:opacity .25s,transform .25s}',
@@ -31,6 +31,9 @@
     '.pmc-st{align-self:flex-start;font-size:13px;color:#4A5578;display:flex;gap:6px;align-items:center}',
     '.pmc-st i{width:14px;height:14px;border:2px solid #C9D2E8;border-top-color:#1844D8;border-radius:50%;animation:pmcSpin .8s linear infinite}',
     '@keyframes pmcSpin{to{transform:rotate(360deg)}}',
+    '.pmc-buys{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start;max-width:86%;margin-top:-4px}',
+    '.pmc-buy{padding:9px 14px;border:0;border-radius:999px;background:#FFD23F;color:#0B1B3F;font:700 14px Manrope,system-ui,sans-serif;cursor:pointer}',
+    '.pmc-buy:hover{background:#FFC800}',
     '.pmc-op{align-self:center;margin-top:4px;padding:8px 14px;border:1px solid #DDE3EF;border-radius:999px;background:#fff;color:#1844D8;font:700 13px Manrope,system-ui,sans-serif;cursor:pointer}',
     '.pmc-form{display:flex;gap:8px;padding:10px;border-top:1px solid #DDE3EF;background:#fff}',
     '.pmc-form textarea{flex:1;resize:none;height:44px;max-height:120px;padding:11px 12px;border:1px solid #DDE3EF;border-radius:14px;font:15px/1.35 Manrope,system-ui,sans-serif;color:#0B1B3F;outline:none}',
@@ -49,8 +52,9 @@
   var panel = document.createElement('section');
   panel.className = 'pmc-panel'; panel.hidden = true; panel.setAttribute('aria-label', 'Чат поддержки');
   panel.innerHTML = '<div class="pmc-head"><div><b>Поддержка Подпискомата</b><small><i></i>на связи</small></div><button type="button" class="pmc-x" aria-label="Закрыть чат">×</button></div>' +
-    '<div class="pmc-list" aria-live="polite"></div>' +
-    '<form class="pmc-form"><textarea rows="1" maxlength="2000" placeholder="Напишите вопрос…" aria-label="Сообщение"></textarea>' +
+    // ym-*: переписка и ввод не попадают в запись вебвизора Яндекс Метрики (так обещает политика конфиденциальности)
+    '<div class="pmc-list ym-hide-content" aria-live="polite"></div>' +
+    '<form class="pmc-form"><textarea class="ym-disable-keys ym-hide-content" rows="1" maxlength="2000" placeholder="Напишите вопрос…" aria-label="Сообщение"></textarea>' +
     '<button class="pmc-send" type="submit" aria-label="Отправить"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5L4 12z" fill="currentColor"/></svg></button></form>' +
     '<div class="pmc-note">Не пишите в чат пароли и коды из SMS</div>';
   document.body.appendChild(btn); document.body.appendChild(panel);
@@ -64,20 +68,30 @@
       return '<a href="' + href + '" target="_blank" rel="noopener">' + u + '</a>';
     });
   }
+  var nf = function (n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' ₸'; };
+  var mword = function (m) { return m % 10 === 1 && m % 100 !== 11 ? 'месяц' : m % 10 >= 2 && m % 10 <= 4 && (m % 100 < 10 || m % 100 >= 20) ? 'месяца' : 'месяцев'; };
+  /* кнопки «Купить» под ответом ИИ: [data-buy] открывает окно заказа (обработчик в app.js) */
+  function buys(list) {
+    return '<div class="pmc-buys">' + list.map(function (b) {
+      return '<button type="button" class="pmc-buy" data-buy="Промокод Яндекс Плюс на ' + b.months + ' ' + mword(b.months) + '" data-plan="' + esc(b.plan) + '" data-price="' + nf(b.price) +
+        '" data-track="Чат: купить ' + b.months + ' мес.">Купить ' + b.months + ' мес. · ' + nf(b.price) + '</button>';
+    }).join('') + '</div>';
+  }
   function render() {
     var h = '';
-    if (!msgs.length) h += '<div class="pmc-m o"><em>🤖 Ассистент</em>Здравствуйте! 👋 Помогу выбрать срок подписки, расскажу про оплату через Kaspi, активацию промокода и статус заказа. Напишите ваш вопрос.</div>';
+    if (!msgs.length) h += '<div class="pmc-m o"><em>🤖 Ассистент</em>Здравствуйте! 👋 Помогу выбрать срок подписки, оплатить в Kaspi, активировать промокод или разобраться с заказом. Напишите, что вас интересует</div>';
     msgs.forEach(function (m) {
       if (m.sender === 'visitor') h += '<div class="pmc-m v">' + linkify(m.text) + '</div>';
-      else h += '<div class="pmc-m o"><em>' + (m.sender === 'admin' ? '👤 Оператор' : '🤖 Ассистент') + '</em>' + linkify(m.text) + '</div>';
+      else h += '<div class="pmc-m o"><em>' + (m.sender === 'admin' ? '👤 Оператор' : '🤖 Ассистент') + '</em>' + linkify(m.text) + '</div>' + (m.buy && m.buy.length ? buys(m.buy) : '');
     });
-    var hasAi = msgs.some(function (m) { return m.sender === 'ai'; });
+    // «Позвать оператора» — со второго сообщения клиента: после первого случайного сообщения кнопку нажимали по ошибке
+    var hasAi = msgs.some(function (m) { return m.sender === 'ai'; }) && msgs.filter(function (m) { return m.sender === 'visitor' && !m.tmp; }).length >= 2;
     var lastVisitor = msgs.length && msgs[msgs.length - 1].sender === 'visitor';
     if (mode === 'ai' && (busy || (sending && lastVisitor))) h += '<div class="pmc-st"><i></i>Ассистент печатает…</div>';
     else if (mode === 'human' && lastVisitor) h += '<div class="pmc-st">Ждём ответ оператора…</div>';
     if (mode === 'ai' && hasAi && !busy && !sending) h += '<button type="button" class="pmc-op" data-track="Чат: позвать оператора">👤 Позвать оператора</button>';
-    list.innerHTML = h;
-    list.scrollTop = list.scrollHeight;
+    // без изменений не перерисовываем: иначе опрос раз в 2,5 с подменяет кнопки под пальцем и нажатие теряется
+    if (h !== lastHtml) { lastHtml = h; list.innerHTML = h; list.scrollTop = list.scrollHeight; }
     updateBadge();
   }
   function updateBadge() {
@@ -107,11 +121,13 @@
       .catch(function () { /* офлайн — попробуем позже */ })
       .then(function () { if (chatId) timer = setTimeout(poll, open || busy ? 2500 : 8000); });
   }
+  /* на странице заказа (/zakaz/#токен) отдаём токен, чтобы чат знал заказ и не спрашивал номер */
+  function orderToken() { return /\/zakaz\/?$/.test(location.pathname) && /^[A-Za-z0-9_-]{8,64}$/.test(location.hash.slice(1)) ? location.hash.slice(1) : undefined; }
   function post(text) {
     sending = true; send.disabled = true;
     msgs.push({ id: 0, tmp: true, sender: 'visitor', text: text }); render();
     fetch(API, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat: chatId, text: text, page: location.pathname, after: lastId }) })
+      body: JSON.stringify({ chat: chatId, text: text, page: location.pathname, order: orderToken(), after: lastId }) })
       .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Не отправилось'); return j; }); })
       .then(function (j) { chatId = j.chat; ls(KEY, chatId); merge(j); })
       .catch(function (e) {
