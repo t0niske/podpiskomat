@@ -108,6 +108,15 @@
   /* Цены из админки: страница собрана с ценами на момент сборки, здесь подтягиваем текущие из /api/plans */
   var applyPrices = function (plans) {
     (plans || []).forEach(function (p) {
+      if (p.kind === 'invite' && p.cur) {
+        var CUR = { '₽': 'RUB', '$': 'USD', '€': 'EUR' };
+        $$('.tbx[data-kind=invite]').forEach(function (box) {
+          var v = p.cur[CUR[box.getAttribute('data-cur')] || 'RUB'];
+          if (v) $$('[role=tab][data-m="' + p.months + '"]', box).forEach(function (t) { t.setAttribute('data-price', v); });
+        });
+        window.pmInvitePlans = window.pmInvitePlans || {}; window.pmInvitePlans[p.code] = p;
+        return;
+      }
       if (p.kind && p.kind !== 'promo') return;
       var c = p.code, price = Number(p.price), pm = Math.round(price / p.months);
       if (!price) return;
@@ -194,7 +203,7 @@
     if (i.value) i.value = phoneMask(i.value);
     i.addEventListener('input', function () { i.value = phoneMask(i.value); });
   };
-  $$('input[type=tel]').forEach(telWrap);
+  $$('input[type=tel]:not([data-notel])').forEach(telWrap);
   var showErr = function (box, text) { box.textContent = text; box.hidden = !text; };
   /* создать заказ и перейти на его страницу; ошибка — Error с понятным текстом */
   /* Заказ: один ключ на одно нажатие. Повтор с тем же ключом сервер считает тем же заказом — второй счёт не выставится.
@@ -229,6 +238,7 @@
   };
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-buy]');
+    if (b && /^inv\d/.test(b.getAttribute('data-plan') || '') && window.pmInviteOrder) { e.preventDefault(); window.pmInviteOrder(b); return; }
     if (!b || !dlg || typeof dlg.showModal !== 'function') return;
     e.preventDefault();
     loadPlans();
@@ -265,6 +275,94 @@
         .catch(function (x) { showErr(err, x.message); btn.disabled = false; btn.innerHTML = btnHtml; });
     });
   }
+
+  /* Окно заказа ссылки-приглашения: перевод по реквизитам. Цены — /api/plans (cur), способы — /api/pay-options */
+  (function () {
+    var idl = $('#inv-order'), f = $('#inv-form');
+    if (!idl || !f || typeof idl.showModal !== 'function') return;
+    var CUR = { '₽': 'RUB', '$': 'USD', '€': 'EUR' }, SIGN = { RUB: '₽', USD: '$', EUR: '€', USDT: 'USDT' };
+    var st = { plan: 'inv12', cur: 'RUB', method: '', where: '' }, opts = null, plans = {};
+    var fmt = function (v, c) {
+      var s = c === 'RUB' ? Math.round(v).toLocaleString('ru-RU').replace(/,/g, ' ') : (Math.round(v * 100) / 100).toFixed(2).replace('.', ',');
+      return s + ' ' + SIGN[c];
+    };
+    var err = $('.dlg__err', f), tgf = $('[data-iod=tg]', f);
+    var pill = function (name, val, label, on) { return '<button type="button" class="iod__pill' + (on ? ' is-on' : '') + '" data-' + name + '="' + val + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span>' + label + '</span></button>'; };
+    var draw = function () {
+      if (!opts) return;
+      if (opts.currencies.indexOf(st.cur) < 0) st.cur = opts.currencies[0] || '';
+      var ms = opts.methods.filter(function (m) { return m.currencies.indexOf(st.cur) >= 0; });
+      if (!ms.some(function (m) { return m.id === st.method; })) st.method = ms[0] ? ms[0].id : '';
+      $('[data-iod=cur]', f).innerHTML = opts.currencies.map(function (c) { return pill('cur', c, c === 'USDT' ? 'USDT' : SIGN[c] + ' ' + c, c === st.cur); }).join('');
+      $('[data-iod=methods]', f).innerHTML = ms.map(function (m) { return pill('method', m.id, m.label, m.id === st.method); }).join('') || '<span class="od__hint">Оплата в этой валюте сейчас недоступна</span>';
+      $$('.od__term', f).forEach(function (b) {
+        var p = plans[b.getAttribute('data-plan')], v = p && p.cur && p.cur[st.cur];
+        b.setAttribute('aria-pressed', b.getAttribute('data-plan') === st.plan ? 'true' : 'false');
+        $('[data-ip]', b).textContent = v ? fmt(v, st.cur) : '';
+      });
+      var cp = plans[st.plan], cv = cp && cp.cur && cp.cur[st.cur], sum = $('[data-iod=sum]', f);
+      sum.hidden = !cv; if (cv) sum.innerHTML = 'К оплате: <b>' + fmt(cv, st.cur) + '</b>';
+      var ch = f.ich.value, lbl = $('[data-iod=tgl]', f);
+      if (tgf.getAttribute('data-ch') !== ch) {
+        tgf.setAttribute('data-ch', ch);
+        lbl.textContent = ch === 'telegram' ? 'Ник в Telegram' : ch === 'whatsapp' ? 'Номер WhatsApp' : 'Номер или ник в MAX';
+        f.itg.placeholder = ch === 'telegram' ? '@username' : '+7 916 123 45 67';
+        f.itg.inputMode = ch === 'telegram' ? 'text' : ch === 'whatsapp' ? 'tel' : 'text';
+        if (ch === 'whatsapp' && !f.itg.value) f.itg.value = f.iphone.value;
+        else if (ch === 'telegram' && /^\+?[\d\s()-]+$/.test(f.itg.value)) f.itg.value = '';
+      }
+    };
+    f.addEventListener('click', function (e) {
+      var t = e.target.closest('.od__term, [data-cur], [data-method]');
+      if (!t || !f.contains(t)) return;
+      if (t.classList.contains('od__term')) st.plan = t.getAttribute('data-plan');
+      else if (t.hasAttribute('data-cur')) st.cur = t.getAttribute('data-cur');
+      else st.method = t.getAttribute('data-method');
+      draw();
+    });
+    f.addEventListener('change', function (e) { if (e.target.name === 'ich') { showErr(err, ''); draw(); } });
+    var load = function () {
+      return Promise.all([fetch('/api/plans').then(function (r) { return r.json(); }), fetch('/api/pay-options').then(function (r) { return r.json(); })]).then(function (a) {
+        (a[0] || []).forEach(function (p) { if (p.kind === 'invite') plans[p.code] = p; });
+        opts = a[1] || { currencies: [], methods: [] };
+        draw();
+      });
+    };
+    window.pmInviteOrder = function (b) {
+      var box = b.closest('.tbx'), w = box && box.getAttribute('data-where');
+      st.plan = b.getAttribute('data-plan') || 'inv12';
+      if (box && CUR[box.getAttribute('data-cur')]) st.cur = CUR[box.getAttribute('data-cur')];
+      var wh = $('[data-iod=where]', f); wh.hidden = !w; if (w) wh.textContent = 'Для аккаунта: ' + w;
+      showErr(err, '');
+      if (!f.iphone.value && store.get('pm_iphone')) f.iphone.value = store.get('pm_iphone');
+      idl.showModal();
+      if (!opts) load().catch(function () { showErr(err, 'Не получилось загрузить способы оплаты. Обновите страницу'); }); else draw();
+    };
+    $('.dlg__close', idl).addEventListener('click', function () { idl.close(); });
+    idl.addEventListener('click', function (e) { if (e.target === idl) idl.close(); });
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = $('button[type=submit]', f), html = btn.innerHTML, raw = f.iphone.value.trim(), d = raw.replace(/\D/g, '');
+      if (d.length < 8 || d.length > 15) return showErr(err, 'Введите номер полностью, с кодом страны: например +7 916 123 45 67');
+      if (!st.method) return showErr(err, 'Выберите способ оплаты');
+      var ct = f.itg.value.trim(), ch = f.ich.value;
+      if (ch === 'telegram' && !/^@?[A-Za-z][A-Za-z0-9_]{4,31}$/.test(ct.replace(/^https?:\/\/t\.me\//i, ''))) return showErr(err, 'Укажите ник в Telegram, например @username: напишем, если со ссылкой что-то пойдёт не так');
+      if (ch === 'whatsapp' && (ct.replace(/\D/g, '').length < 8 || ct.replace(/\D/g, '').length > 15)) return showErr(err, 'Укажите номер WhatsApp с кодом страны');
+      if (ch === 'max' && ct.length < 3) return showErr(err, 'Укажите номер или ник в MAX');
+      if (f.consent && !f.consent.checked) return showErr(err, 'Отметьте согласие с офертой.');
+      showErr(err, ''); btn.disabled = true; btn.textContent = 'Оформляем…';
+      var phone = /^8\d{10}$/.test(d) ? '7' + d.slice(1) : d;
+      var body = { plan: st.plan, phone: phone, pay: 'transfer', method: st.method, currency: st.cur, channel: ch, contact: ct,
+        src: sourceData(), key: orderKey() };
+      fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !j.token) throw new Error(j.error || 'Не получилось оформить заказ. Попробуйте ещё раз'); return j; }); })
+        .then(function (j) {
+          store.set('pm_iphone', raw);
+          var list = store.get('pm_orders') || []; if (list[0] !== j.token) list.unshift(j.token); store.set('pm_orders', list.slice(0, 10));
+          location.href = f.getAttribute('data-base') + 'zakaz/#' + j.token;
+        }, function (x) { showErr(err, x.message); btn.disabled = false; btn.innerHTML = html; });
+    });
+  })();
 
   /* Тарифы на телефоне: табы сроков. Цены берём из data-price табов (их обновляет applyPrices из админки) */
   $$('.tbx').forEach(function (box) {
@@ -396,6 +494,12 @@
     /* шаги заказа: [название, подпись, done / now / bad / ''] */
     var stepsOf = function (o) {
       var st = o.status, paid = ['paid', 'waiting_stock', 'delivered'].indexOf(st) >= 0, sent = st !== 'new' && st !== 'manual_payment';
+      if (o.transfer) {
+        var chk = st === 'checking', s2 = [['Оформление', '', 'done'], ['Перевод', st === 'expired' ? 'время вышло' : '', paid || chk ? 'done' : st === 'expired' ? 'bad' : st === 'awaiting_payment' ? 'now' : ''],
+          ['Чек', chk ? 'проверяем' : '', paid ? 'done' : chk ? 'now' : ''], ['Ссылка выдана', '', st === 'delivered' ? 'done' : paid ? 'now' : '']];
+        if (st === 'cancelled' || st === 'fraud') s2.forEach(function (x, i) { if (i && x[2] !== 'done') x[2] = ''; });
+        return s2;
+      }
       var qrp = isQr(o), qrDead = qrExpired(o);
       var nf404 = canRe(o) && o.invoice && o.invoice.clientNotFound, s = [
         ['Оформление', '', 'done'],
@@ -420,6 +524,17 @@
     };
     var how = function (items) { return '<ol class="ordr__how">' + items.map(function (x) { return '<li><span>' + x + '</span></li>'; }).join('') + '</ol>'; };
     var wait = function (t) { return '<p class="ordr__wait"><span aria-hidden="true"></span>' + t + '</p>'; };
+    /* Ссылка-приглашение: открыть одной кнопкой (сразу в Яндексе) или скопировать */
+    var invBox = function (inv) {
+      var link = /^https:\/\//.test(inv.link || '') ? inv.link : '', d = function (x) { return new Date(x).toLocaleDateString('ru-RU'); };
+      var short = link.replace(/^https:\/\//, '').replace(/^(.{34}).+$/, '$1…');
+      return '<div class="ordr__inv"><div class="ordr__invh"><img src="' + base + 'assets/brand/yandex-plus.svg" alt="" width="40" height="40">' +
+        '<div><b>Приглашение в семью Яндекс Плюс</b><span>Место до ' + d(inv.endsAt) + '</span></div></div>' +
+        '<a class="btn btn--sun ordr__invgo" href="' + esc(link) + '" target="_blank" rel="noopener">Принять приглашение</a>' +
+        '<button type="button" class="ordr__invcp" data-cp="' + esc(link) + '"><span class="ordr__invl">' + esc(short) + '</span><span class="ordr__invb">Скопировать</span></button>' +
+        (inv.linkExpiresAt ? '<p class="ordr__invn">Примите до ' + d(inv.linkExpiresAt) + '. Откройте ссылку в том Яндекс ID, где нужен Плюс</p>' : '<p class="ordr__invn">Откройте ссылку в том Яндекс ID, где нужен Плюс</p>') +
+        '</div>';
+    };
     var codeBox = function (v) { return '<div class="ordr__code"><code data-z="code">' + esc(v) + '</code><button type="button" class="btn btn--sun" data-z="copy">Скопировать</button></div>'; };
     var ticketBlock = function (o) {
       if (o.status !== 'delivered') return '';
@@ -450,7 +565,8 @@
         '</div>', 'gift');
     };
     var sideHtml = function (o) {
-      var rows = [['Номер заказа', esc(o.code)], ['Подписка', esc(o.plan)], ['Сумма', nf(o.amount)]];
+      var rows = [['Номер заказа', esc(o.code)], ['Подписка', esc(o.plan)], ['Сумма', o.transfer ? esc(o.transfer.amountText) : nf(o.amount)]];
+      if (o.transfer && o.transfer.details) rows.push(['Оплата', esc(o.transfer.details.label)]);
       if (o.phone) rows.push(['Телефон', '<span class="nw">' + esc(o.phone) + '</span>']);
       if (o.isGift) rows.push(['Формат', 'В подарок, с открыткой']);
       if (isQr(o)) rows.push(['Оплата', isBank(o) ? 'Картой другого банка по QR' : 'Рассрочка Kaspi 0‑0‑12']);
@@ -464,8 +580,26 @@
     var render = function (o) {
       var st = o.status, nf404 = canRe(o) && o.invoice && o.invoice.clientNotFound, h = '', t = 'Ваш заказ', l = '', bar = barHtml(o);
       var inst12 = '<span class="nw">' + nf(o.amount / 12) + ' × 12</span> месяцев';
-      var bk = isBank(o);
-      if (isQr(o) && st === 'new') {
+      var bk = isBank(o), tr = o.transfer;
+      if (tr && (st === 'awaiting_payment' || st === 'expired') && tr.details) {
+        t = 'Переведите ' + tr.amountText;
+        l = 'Переведите <b class="nw">' + esc(tr.amountText) + '</b> по реквизитам ниже и загрузите чек. Ссылка-приглашение появится здесь сразу после чека';
+        var req = '<dl class="ordr__req">' + [['Сумма', tr.amountText, String(tr.amount)]].concat(tr.details.rows.map(function (r) { return [r.label, r.value]; })).map(function (r) {
+          return '<div><dt>' + esc(r[0]) + '</dt><dd><code>' + esc(r[1]) + '</code><button type="button" class="ordr__cp" data-cp="' + esc(r[2] || r[1]) + '">Скопировать</button></dd></div>'; }).join('') + '</dl>';
+        h += card(esc(tr.details.label) + ': реквизиты', req +
+          '<p class="ordr__small">Переведите ровно эту сумму одним платежом. Комментарий к переводу не нужен</p>', 'req', bar);
+        h += card('Перевели? Загрузите чек', '<form id="receipt-form" class="ordr__tf"><label class="ordr__f"><span>Чек или скриншот перевода</span><input type="file" name="receipt" accept="image/*,application/pdf" required></label>' +
+          '<p class="dlg__err" role="alert" hidden></p><button class="btn btn--sun" type="submit">Отправить чек</button>' +
+          '<p class="ordr__small">На чеке должны быть видны сумма, дата и получатель. Ссылка появится здесь сразу, оплату проверим в течение дня</p></form>');
+      } else if (tr && st === 'checking') {
+        t = 'Проверяем оплату';
+        l = 'Чек получили. Как только проверим перевод, ссылка-приглашение появится здесь и в Telegram';
+        h += card('Проверяем перевод', '<p>Обычно до часа в рабочее время. Страницу обновлять не нужно</p>' + wait('Проверяем перевод'), '', bar);
+      } else if (st === 'delivered' && o.invite && !o.invite.link) {
+        t = 'Готовим новую ссылку';
+        l = 'Прежняя ссылка больше не действует. Новая появится здесь и в Telegram, обычно в течение часа в рабочее время';
+        h += card('Новая ссылка-приглашение', wait('Готовим новую ссылку'), '', bar);
+      } else if (isQr(o) && st === 'new') {
         t = bk ? 'Готовим QR для оплаты' : 'Готовим QR для рассрочки';
         l = 'QR на <b>' + nf(o.amount) + '</b> появится здесь через несколько секунд';
         h += card('Готовим QR…', '<p>Страницу обновлять не нужно: как только QR будет готов, здесь появится кнопка оплаты</p>' + wait('Создаём QR в Kaspi…'), '', bar);
@@ -509,7 +643,7 @@
       } else if (st === 'delivered' && o.invite) {
         t = 'Ссылка-приглашение готова';
         l = 'Откройте ссылку и примите приглашение своим Яндекс ID. Срок — до ' + new Date(o.invite.endsAt).toLocaleDateString('ru-RU');
-        h += card('Ссылка-приглашение', codeBox(o.invite.link) + '<a class="ordr__more" href="' + base + 'priglashenie-v-yandex-plus/kak-prinyat/">Как принять приглашение →</a>', 'code', bar);
+        h += card('Ссылка-приглашение', invBox(o.invite) + '<a class="ordr__more" href="' + base + 'priglashenie-v-yandex-plus/kak-prinyat/">Как принять приглашение →</a>', 'code', bar);
       } else if (st === 'delivered') {
         t = 'Заказ выполнен';
         h += card('Заказ выполнен', '<p>Если что-то не так — напишите в <a href="' + base + 'kontakty/" data-chat>поддержку</a></p>', '', bar);
@@ -527,7 +661,7 @@
         l = 'Не получилось отправить счёт в Kaspi. Мы уже разбираемся';
         h += card('Отправим счёт повторно', '<p>Обновлять страницу не нужно: как только счёт уйдёт, здесь появится инструкция по оплате</p>' + wait('Отправляем счёт'), '', bar);
         }
-      } else if (st === 'cancelled' || st === 'refunded') {
+      } else if (st === 'cancelled' || st === 'refunded' || st === 'fraud') {
         t = o.statusText || 'Заказ отменён';
         l = 'Заказ <span class="nw">' + esc(o.code) + '</span> закрыт';
         h += card('Если это ошибка, напишите нам', '<p>Укажите номер заказа <span class="nw">' + esc(o.code) + '</span> — разберёмся</p><div class="ordr__btns"><a class="btn btn--sun" href="' + base + 'kontakty/" data-chat>Написать в поддержку</a><a class="btn gf__ghost" href="' + base + 'tarify/">Оформить новый заказ</a></div>', '', bar);
@@ -538,7 +672,7 @@
       lastState = state;
       title.textContent = t;
       title.classList.toggle('is-bad', !!(canRe(o) || st === 'manual_payment' || qrExpired(o)));
-      lead.innerHTML = l || esc(o.plan) + ' · ' + nf(o.amount);
+      lead.innerHTML = l || esc(o.plan) + ' · ' + (o.transfer ? esc(o.transfer.amountText) : nf(o.amount));
       chip.hidden = false; chip.textContent = 'Заказ ' + o.code + (o.isGift ? ' · в подарок' : '');
       body.innerHTML = h;
       side.innerHTML = sideHtml(o);
@@ -546,6 +680,32 @@
     };
     var bindOrder = function (o) {
       $$('[data-gift]', body).forEach(window.pmGiftCard);
+      $$('[data-cp]', body).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var v = b.getAttribute('data-cp');
+          var lb = $('.ordr__invb', b) || b;
+          /* запасной путь, если браузер не дал доступ к буферу: временное поле и команда «копировать» */
+          var legacy = function () {
+            var ta = document.createElement('textarea'); ta.value = v; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+            document.body.appendChild(ta); ta.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (x) {} ta.remove();
+            if (!ok) throw new Error('copy');
+          };
+          (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).catch(legacy)
+            .then(function () { lb.textContent = 'Скопировано'; }, function () { lb.textContent = 'Выделите и скопируйте'; });
+        });
+      });
+      var rcf = $('#receipt-form', body);
+      if (rcf) rcf.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var err = $('.dlg__err', rcf), btn = $('button[type=submit]', rcf), f = rcf.receipt.files[0];
+        if (!f) return showErr(err, 'Прикрепите чек: скриншот или PDF');
+        if (f.size > 8 * 1024 * 1024) return showErr(err, 'Файл больше 8 МБ. Сделайте скриншот чека');
+        showErr(err, ''); btn.disabled = true; btn.textContent = 'Отправляем…';
+        var fd = new FormData(); fd.append('receipt', f);
+        fetch('/api/orders/' + encodeURIComponent(token) + '/receipt', { method: 'POST', body: fd })
+          .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Не получилось отправить чек'); return j; }); })
+          .then(function (j) { lastState = ''; render(j); }, function (x) { showErr(err, x.message); btn.disabled = false; btn.textContent = 'Отправить чек'; });
+      });
       var copy = $('[data-z=copy]', body);
       if (copy) copy.addEventListener('click', function () {
         var t = $('[data-z=code]', body).textContent;

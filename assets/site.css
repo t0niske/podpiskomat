@@ -2645,3 +2645,35 @@ a.cfl__lbl:hover { color: #6D3BE0; }
 /* Таблица в карточке: воздух под заголовком и подзаголовком */
 .oa__in > .ut { margin-top: 28px; }
 @media (max-width: 760px) { .oa__in > .ut { margin-top: 20px; } }
+
+/* Окно заказа ссылки-приглашения: валюта, способ оплаты, мессенджер */
+.iod__pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.iod__pill { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 8px 14px; border: 2px solid #EEEAF8; border-radius: 999px; background: #FBFAFF; color: var(--ink); font: 700 14px/1.1 var(--f-hero); cursor: pointer; }
+.iod__pill input { position: absolute; opacity: 0; pointer-events: none; }
+.iod__pill.is-on, .iod__pill:has(input:checked) { border-color: #8341EF; background: #F1ECFF; box-shadow: 0 6px 16px rgba(131,65,239,.18); }
+.iod__pill:focus-visible, .iod__pill:has(input:focus-visible) { outline: 3px solid #8341EF; outline-offset: 2px; }
+.iod__opt { font-style: normal; font-weight: 500; color: var(--muted); }
+.iod__sum { margin: 0 0 12px; font: 600 15px/1.3 var(--f-text); } .iod__sum b { font: 800 20px/1.1 var(--f-hero); }
+.iod .od__term span:empty { display: none; }
+/* Реквизиты перевода на странице заказа */
+.ordr__req { display: grid; gap: 8px; margin: 0 0 12px; }
+.ordr__req > div { display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: #F6F3FF; }
+.ordr__req dt { font: 600 13px/1.2 var(--f-text); color: var(--muted); }
+.ordr__req dd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
+.ordr__req code { font: 700 17px/1.25 var(--f-hero); word-break: break-all; color: var(--ink); }
+.ordr__cp { padding: 6px 12px; border: 0; border-radius: 999px; background: #fff; color: #5B3BF0; font: 700 13px/1 var(--f-text); cursor: pointer; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
+
+/* Ссылка-приглашение на странице заказа */
+.ordr__inv { display: grid; gap: 12px; padding: 18px; border-radius: 22px; background: linear-gradient(135deg, #F4EEFF 0%, #FFF4E8 100%); border: 1px solid #EBE2FF; }
+.ordr__invh { display: flex; align-items: center; gap: 12px; }
+.ordr__invh img { flex: none; width: 40px; height: 40px; }
+.ordr__inv { grid-template-columns: minmax(0, 1fr); width: 100%; min-width: 0; box-sizing: border-box; }
+.ordr__invh > div { min-width: 0; }
+.ordr__invh b { display: block; font: 800 17px/1.2 var(--f-hero); color: var(--ink); }
+.ordr__invh span { display: block; margin-top: 3px; font: 600 14px/1.2 var(--f-text); color: var(--muted); }
+.ordr__invgo { width: 100%; justify-content: center; min-height: 54px; font-size: 17px; }
+.ordr__invcp { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 6px 6px 14px; border: 1.5px dashed #C9B8FF; border-radius: 14px; background: #fff; cursor: pointer; text-align: left; }
+.ordr__invl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 14px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: #5B3BF0; }
+.ordr__invb { flex: none; padding: 9px 12px; border-radius: 10px; background: #F1ECFF; color: #5B3BF0; font: 700 13px/1 var(--f-text); }
+.ordr__invcp:hover .ordr__invb { background: #E6DCFF; }
+.ordr__invn { margin: 0; font: 500 13px/1.4 var(--f-text); color: var(--muted); }
