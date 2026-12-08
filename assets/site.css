@@ -2660,7 +2660,7 @@ a.cfl__lbl:hover { color: #6D3BE0; }
 .ordr__req > div { display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: #F6F3FF; }
 .ordr__req dt { font: 600 13px/1.2 var(--f-text); color: var(--muted); }
 .ordr__req dd { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
-.ordr__req code { font: 700 17px/1.25 var(--f-hero); word-break: break-all; color: var(--ink); }
+.ordr__req code { font: 700 17px/1.25 var(--f-hero); word-break: break-all; color: var(--ink); font-feature-settings: "calt" 0, "liga" 0; font-variant-ligatures: none; }
 .ordr__cp { padding: 6px 12px; border: 0; border-radius: 999px; background: #fff; color: #5B3BF0; font: 700 13px/1 var(--f-text); cursor: pointer; box-shadow: 0 1px 0 rgba(0,0,0,.06); }
 
 /* Ссылка-приглашение на странице заказа */
@@ -2677,3 +2677,7 @@ a.cfl__lbl:hover { color: #6D3BE0; }
 .ordr__invb { flex: none; padding: 9px 12px; border-radius: 10px; background: #F1ECFF; color: #5B3BF0; font: 700 13px/1 var(--f-text); }
 .ordr__invcp:hover .ordr__invb { background: #E6DCFF; }
 .ordr__invn { margin: 0; font: 500 13px/1.4 var(--f-text); color: var(--muted); }
+
+.ordr__warn { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: #FFF4E5; color: #8A4B00; font: 600 14px/1.4 var(--f-text); }
+
+.ordr__paypal { width: 100%; justify-content: center; min-height: 54px; margin: 0 0 6px; font-size: 17px; }

@@ -586,7 +586,10 @@
         l = 'Переведите <b class="nw">' + esc(tr.amountText) + '</b> по реквизитам ниже и загрузите чек. Ссылка-приглашение появится здесь сразу после чека';
         var req = '<dl class="ordr__req">' + [['Сумма', tr.amountText, String(tr.amount)]].concat(tr.details.rows.map(function (r) { return [r.label, r.value]; })).map(function (r) {
           return '<div><dt>' + esc(r[0]) + '</dt><dd><code>' + esc(r[1]) + '</code><button type="button" class="ordr__cp" data-cp="' + esc(r[2] || r[1]) + '">Скопировать</button></dd></div>'; }).join('') + '</dl>';
-        h += card(esc(tr.details.label) + ': реквизиты', req +
+        var ppBtn = /^https:\/\/paypal\.me\//.test(tr.details.payUrl || '')
+          ? '<a class="btn btn--sun ordr__paypal" href="' + esc(tr.details.payUrl) + '" target="_blank" rel="noopener">Оплатить ' + esc(tr.amountText) + ' в PayPal</a><p class="ordr__small">Откроется PayPal с этой суммой. После оплаты загрузите чек ниже</p>' : '';
+        h += card(esc(tr.details.label) + ': реквизиты', ppBtn + req +
+          (tr.details.note ? '<p class="ordr__warn">' + esc(tr.details.note) + '</p>' : '') +
           '<p class="ordr__small">Переведите ровно эту сумму одним платежом. Комментарий к переводу не нужен</p>', 'req', bar);
         h += card('Перевели? Загрузите чек', '<form id="receipt-form" class="ordr__tf"><label class="ordr__f"><span>Чек или скриншот перевода</span><input type="file" name="receipt" accept="image/*,application/pdf" required></label>' +
           '<p class="dlg__err" role="alert" hidden></p><button class="btn btn--sun" type="submit">Отправить чек</button>' +
